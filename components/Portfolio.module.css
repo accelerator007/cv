@@ -1,0 +1,255 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: max(725px, 100svh);
+  padding: 96px 0;
+  overflow: clip;
+}
+.stage,
+.bottom {
+  width: min(86%, 1260px);
+  margin: auto;
+}
+.stage {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 48% 52%;
+}
+.intro {
+  z-index: 1;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #d1d1d6;
+  font-size: 14px;
+  animation: rise 0.8s both;
+}
+.status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #5beba7;
+  animation: pulse 2.7s ease-out infinite;
+}
+.intro h1 {
+  font: 650 clamp(65px, 7.45vw, 112px)/1.06 var(--display);
+  letter-spacing: -0.049em;
+  white-space: nowrap;
+  margin: 26px 0 10px;
+  animation: focus 0.92s cubic-bezier(0.16, 1, 0.3, 1) both;
+  background: linear-gradient(168deg, #fff 35%, #d2d2df 72%, #a5a5ae);
+  color: transparent;
+  background-clip: text;
+}
+.role {
+  font: 580 clamp(24px, 2.64vw, 41px)/1.23 var(--display);
+  letter-spacing: -0.036em;
+  background: linear-gradient(
+    104deg,
+    #81ceff,
+    #a9a4ff 32%,
+    #ffbfed 61%,
+    #96cdff 85%
+  );
+  background-size: 170%;
+  color: transparent;
+  background-clip: text;
+  animation:
+    rise 0.75s 0.13s both,
+    shine 6s ease-in-out infinite alternate;
+}
+.intro p {
+  font-size: clamp(16px, 1.37vw, 21px);
+  line-height: 1.55;
+  max-width: 24em;
+  letter-spacing: -0.018em;
+  margin: 24px 0 35px;
+  animation: rise 0.75s 0.22s both;
+}
+.intro > div:last-child {
+  animation: rise 0.85s 0.32s both;
+}
+.art {
+  width: 114%;
+  aspect-ratio: 1;
+  margin-inline-start: -4%;
+  position: relative;
+  animation: arrive 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.art:before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(ellipse farthest-side, #38256559, transparent 72%),
+    radial-gradient(ellipse closest-side at 36% 50%, #123c7140, transparent);
+  animation: breathe 6s ease-in-out alternate infinite;
+  z-index: -1;
+}
+.art canvas,
+.art > div {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.art > div {
+  background: url(/orbit.webp) center/contain no-repeat;
+}
+.art canvas {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.art > div:has(canvas[data-active]) {
+  background-image: none;
+}
+.bottom {
+  position: absolute;
+  inset: auto 0 4svh;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  color: #a1a1a6;
+  animation: rise 0.8s 0.5s both;
+}
+.bottom small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+.bottom a,
+.bottom button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.bottom a svg {
+  animation: bob 2.1s infinite;
+}
+.bottom button {
+  justify-self: end;
+  background: #ffffff12;
+  color: white;
+  border: 1px solid #ffffff18;
+}
+.bottom button:hover {
+  background: #ffffff30;
+}
+@keyframes shine {
+  to {
+    background-position: 100% 50%;
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(6px);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(19px);
+  }
+}
+@keyframes focus {
+  from {
+    transform: translateY(25px) scale(0.965);
+    filter: blur(9px);
+  }
+}
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 #4fe19d7a;
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px #4fe19d00;
+  }
+}
+@keyframes breathe {
+  to {
+    opacity: 0.55;
+    transform: scale(1.14);
+  }
+}
+@keyframes arrive {
+  from {
+    transform: rotate(-24deg) scale(0.76);
+    opacity: 0.25;
+  }
+}
+:global([dir="rtl"]) .intro h1 {
+  font-weight: 700;
+  line-height: 1.36;
+  margin-bottom: 0;
+}
+:global([dir="rtl"]) .role {
+  line-height: 1.55;
+  font-weight: 700;
+}
+:global([dir="rtl"]) .intro p {
+  line-height: 1.8;
+}
+@media (max-width: 950px) {
+  .stage,
+  .bottom {
+    width: 90%;
+  }
+  .intro h1 {
+    font-size: 7.8vw;
+  }
+  .intro p {
+    font-size: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .hero {
+    min-height: 100svh;
+    padding: 92px 0 74px;
+    text-align: center;
+  }
+  .stage {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .intro h1 {
+    font-size: clamp(49px, 13vw, 80px);
+    margin: 16px 0 6px;
+  }
+  .status {
+    font-size: 12px;
+  }
+  .role {
+    font-size: clamp(21px, 5.7vw, 31px);
+  }
+  .intro p {
+    margin: 14px auto 21px;
+    font-size: 15px;
+    max-width: 24em;
+    text-wrap: balance;
+  }
+  .intro > div:last-child {
+    justify-content: center;
+    gap: 10px;
+  }
+  .art {
+    width: min(90vw, 45svh, 430px);
+    margin: 0;
+  }
+  .bottom {
+    bottom: 16px;
+  }
+  .bottom small {
+    font-size: 12px;
+  }
+  :global([dir="rtl"]) .intro p {
+    line-height: 1.55;
+  }
+}
