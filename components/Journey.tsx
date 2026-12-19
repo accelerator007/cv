@@ -1,0 +1,375 @@
+import { useState } from "react";
+import {
+  ArrowUpRight,
+  Link2,
+  Check,
+  Radio,
+  Bell,
+  Activity,
+} from "lucide-react";
+import { projects } from "@/data/content";
+type Props = { ar: boolean };
+export function Share({ id, ar }: Props & { id: string }) {
+  const [done, set] = useState(false);
+  return (
+    <button
+      className="share"
+      aria-label={ar ? "نسخ الرابط" : "Copy link"}
+      onClick={async () => {
+        const url = location.origin + "/#" + id;
+        try {
+          await navigator.clipboard.writeText(url);
+          set(true);
+          setTimeout(() => set(false), 1800);
+        } catch {
+          prompt(ar ? "انسخ الرابط" : "Copy link", url);
+        }
+      }}
+    >
+      {done ? <Check /> : <Link2 />}
+    </button>
+  );
+}
+export function Model({
+  name,
+  part = 0,
+  children,
+}: {
+  name: string;
+  part?: number;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div data-model={name} data-part={part}>
+      <img
+        alt=""
+        src={"/models/" + name + ".webp"}
+        width="1100"
+        height="1100"
+        loading={name === "aa" ? "eager" : "lazy"}
+      />
+      {children}
+    </div>
+  );
+}
+const aa = [
+  0, 100, 105, 100, 180, 100, 275, 4, 347, 91, 391, 53, 430, 100, 502, 100, 606,
+  4, 721, 100, 795, 100, 940, 100, 1000, 100,
+];
+const flight = [
+  0, 88, 105, 71, 180, 44, 275, 31, 347, 37, 391, 53, 430, 71, 502, 86, 606, 90,
+  721, 72, 795, 43, 940, 29, 1000, 33,
+];
+const pulse = [
+  0, 65, 280, 65, 333, 49, 374, 65, 439, 65, 466, 82, 495, 3, 526, 117, 550, 65,
+  630, 65, 676, 39, 727, 65, 1000, 65,
+];
+export function pathFor(heart: boolean, p: number) {
+  const start = heart ? flight : aa,
+    end = heart ? pulse : flight;
+  const coords = start.map((x, i) => x + (end[i] - x) * p);
+  let path = "M" + coords.slice(0, 2).join(" ");
+  const smooth = (heart ? 1 - p : p) / 6;
+  for (let i = 2; i < coords.length; i += 2) {
+    const control = (j: number, d: number) =>
+      coords[j] +
+      d * smooth * (coords[j + 2] ?? coords[j]) -
+      d * smooth * (coords[j - 2] ?? coords[j]);
+    path +=
+      " C" +
+      [
+        control(i - 2, 1),
+        control(i - 1, 1),
+        control(i, -1),
+        control(i + 1, -1),
+        coords[i],
+        coords[i + 1],
+      ].join(" ");
+  }
+  return path;
+}
+export function Trace({ heart = false }) {
+  return (
+    <svg
+      className="trace"
+      data-heart={String(heart)}
+      viewBox="0 0 1000 120"
+      preserveAspectRatio="none"
+      aria-hidden
+    >
+      <path pathLength="1" d={pathFor(heart, 1)} />
+    </svg>
+  );
+}
+const layers = [
+  [
+    "UV light",
+    "الأشعة فوق البنفسجية",
+    "Light draws insects towards the inlet.",
+    "يجذب الضوء الحشرات إلى مدخل المصيدة.",
+  ],
+  [
+    "Pheromone fans",
+    "مراوح الفرمونات",
+    "Fans disperse the attractant around the trap.",
+    "تنشر المراوح الفرمونات حول المصيدة.",
+  ],
+  [
+    "Camera",
+    "الكاميرا",
+    "The camera captures insects as they enter.",
+    "تلتقط الكاميرا صور الحشرات عند دخولها.",
+  ],
+  [
+    "Raspberry Pi 5",
+    "Raspberry Pi 5",
+    "A local computer processes the images in the field.",
+    "يعالج الحاسوب الصور محليًا في المزرعة.",
+  ],
+  [
+    "YOLOv8",
+    "YOLOv8",
+    "Computer vision identifies red palm weevils.",
+    "يميّز نموذج الرؤية الحاسوبية سوسة النخيل الحمراء.",
+  ],
+  [
+    "IoT",
+    "الاتصال",
+    "The trap sends detections to the monitoring platform.",
+    "ترسل المصيدة نتائج الرصد إلى منصة المتابعة.",
+  ],
+];
+const sensors = [
+  ["Height", "الطول", "HC-SR04"],
+  ["Weight", "الوزن", "HX711"],
+  ["Temperature", "الحرارة", "MLX90614"],
+  ["Pulse & oxygen", "النبض والأكسجين", "MAX30102"],
+  ["ECG", "تخطيط القلب", "Touch ECG"],
+];
+function Options({
+  list,
+  l,
+  n,
+  set,
+}: {
+  list: string[][];
+  l: number;
+  n: number;
+  set: (i: number) => void;
+}) {
+  return (
+    <>
+      <div className="options">
+        {list.map((v, i) => (
+          <button key={v[0]} aria-pressed={n === i} onClick={() => set(i)}>
+            {v[l]}
+          </button>
+        ))}
+      </div>
+      <p className="answer" aria-live="polite">
+        {list[n][2 + l] || list[n][2]}
+      </p>
+    </>
+  );
+}
+export function Khos({ ar }: Props) {
+  const [part, set] = useState(0),
+    l = +ar,
+    t = (en: string, a: string) => (ar ? a : en);
+  const chapters = [
+    [
+      t("Khos.", "خوص."),
+      t("Intelligence for every palm.", "رصد ذكي لكل نخلة."),
+      projects[0].desc[l],
+    ],
+    [
+      t("Early detection", "الكشف المبكر"),
+      t("A threat hidden inside the trunk.", "خطر يختبئ داخل الجذع."),
+      t(
+        "Red palm weevils can damage a tree before the signs are visible. I founded Khos, originally Saaf, to give growers an earlier warning.",
+        "قد تتلف السوسة الحمراء النخلة قبل ظهور علامات الإصابة. أسست خوص، المعروفة سابقًا بسعف، لتنبيه المزارعين مبكرًا.",
+      ),
+    ],
+    [
+      t("Smart trap", "المصيدة الذكية"),
+      t("Inside the trap.", "داخل المصيدة."),
+      t(
+        "Explore the six parts of the detection system.",
+        "اختر أحد مكوّنات نظام الكشف لتعرف دوره.",
+      ),
+    ],
+    [
+      t("Autonomous flight", "الطيران الذاتي"),
+      t("Between the palms.", "بين النخيل."),
+      projects[1].detail[l],
+    ],
+    [
+      t("Monitoring", "المتابعة"),
+      t("From trap to alert.", "من المصيدة إلى التنبيه."),
+      t(
+        "I built khos.om to bring trap activity, detections and alerts into one view.",
+        "طوّرت منصة خوص لتجمع حالة المصائد وبيانات الرصد والتنبيهات في شاشة واحدة.",
+      ),
+    ],
+  ];
+  return (
+    <section id="khos">
+      <div className="scenes">
+        {chapters.map(([name, title, body], i) => (
+          <article className={"chapter step" + i} key={i}>
+            <div className="frame">
+              <div className="story">
+                <small>
+                  {i === 0
+                    ? t("Founder & CEO", "المؤسس والرئيس التنفيذي")
+                    : name}
+                </small>
+                {i === 0 ? (
+                  <>
+                    <h2>{name}</h2>
+                    <h3>{title}</h3>
+                  </>
+                ) : (
+                  <h3>{title}</h3>
+                )}
+                <p>{body}</p>
+                {i === 0 && <Share id="khos" ar={ar} />}
+                {i === 2 && <Options list={layers} n={part} l={l} set={set} />}
+                {i === 3 && <small dir="ltr">JIYI K++ V2 · Hobbywing</small>}
+                {i === 4 && (
+                  <a
+                    className="btn"
+                    href="https://khos.om"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    khos.om <ArrowUpRight />
+                  </a>
+                )}
+              </div>
+              <div className="visual">
+                {i === 0 || i === 3 ? (
+                  <>
+                    <svg className="route" viewBox="0 0 500 300" aria-hidden>
+                      <path
+                        d="M-30 270C100 100 330 363 530 68"
+                        pathLength="1"
+                      />
+                    </svg>
+                    <Model name="drone" />
+                  </>
+                ) : i === 1 ? (
+                  <div className="target">
+                    <Radio />
+                    {t("Trap location", "موقع المصيدة")}
+                  </div>
+                ) : i === 2 ? (
+                  <Model name="trap" part={part} />
+                ) : (
+                  <div className="monitor">
+                    <b dir="ltr">●　khos.om</b>
+                    <p>
+                      <Radio />
+                      {t("Trap 04 · Online", "المصيدة ٠٤ · متصلة")}
+                    </p>
+                    <svg viewBox="0 0 330 90" aria-hidden>
+                      {[
+                        1, 2, 2, 4, 3, 1, 2, 3, 4, 7, 2, 3, 5, 8, 3, 4, 6, 2, 4,
+                        7, 5, 6,
+                      ].map((n, j) => (
+                        <rect
+                          key={j}
+                          x={15 * j}
+                          width="8"
+                          y={90 - n * 10}
+                          height={n * 10}
+                          rx="4"
+                          fill="currentColor"
+                          opacity={0.35 + n / 14}
+                        />
+                      ))}
+                    </svg>
+                    <p>
+                      <Bell />
+                      {t("Weevil detected · 09:42", "رُصدت سوسة · 09:42")}
+                    </p>
+                  </div>
+                )}
+                <small>
+                  {i === 4
+                    ? t(
+                        "Interface study · Sample data",
+                        "واجهة تصوّرية · بيانات تجريبية",
+                      )
+                    : t("Concept illustration", "رسم تصوّري")}
+                </small>
+              </div>
+            </div>
+          </article>
+        ))}
+        <div className="sceneNav">
+          <span dir="ltr">01 / 05</span>
+          <div />
+          <a href="#research">{t("Skip to research ↓", "تخطَّ إلى البحث ↓")}</a>
+        </div>
+      </div>
+    </section>
+  );
+}
+export function Cor({ ar }: Props) {
+  const [n, set] = useState(0),
+    l = +ar,
+    t = (en: string, a: string) => (ar ? a : en);
+  return (
+    <section id="cor">
+      <div className="corStage">
+        <div className="frame">
+          <div className="story">
+            <small>{t("Co-founder of COR", "الشريك المؤسس لشركة كور")}</small>
+            <h2>{t("COR.", "كور.")}</h2>
+            <h3>
+              {t("Healthcare designed for children.", "تقنية صحية للأطفال.")}
+            </h3>
+            <p>
+              {t(
+                "An AI agent and an interactive 3D character guide children aged 3–13 through each measurement at the kiosk.",
+                "يرشد وكيل ذكاء اصطناعي وشخصية تفاعلية ثلاثية الأبعاد الأطفال من ٣ إلى ١٣ سنة خلال خطوات القياس في الكشك.",
+              )}
+            </p>
+            <Options list={sensors} n={n} set={set} l={l} />
+            <small dir="ltr">ESP32 · Arduino · Raspberry Pi 5</small>{" "}
+            <Share id="cor" ar={ar} />
+          </div>
+          <div className="visual">
+            <Activity className="heartbeat" aria-hidden />
+            <Model name="cor" part={n}>
+              {[
+                [54, 12],
+                [60, 85],
+                [33, 36],
+                [66, 57],
+                [35, 56],
+              ].map(([x, y], i) => (
+                <button
+                  key={i}
+                  className="pin"
+                  style={{ left: x + "%", top: y + "%" }}
+                  aria-label={sensors[i][l]}
+                  aria-pressed={n === i}
+                  onClick={() => set(i)}
+                />
+              ))}
+            </Model>
+            <small>
+              {t(
+                "Concept model · Illustrative measurements only",
+                "نموذج تصوّري · القياسات للتوضيح فقط",
+              )}
+            </small>
+          </div>
+        </div>
+        <div className="corProgress" />
+      </div>
+    </section>
+  );
+}

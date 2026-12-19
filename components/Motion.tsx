@@ -1,179 +1,348 @@
-import { useEffect, useRef, type RefObject } from "react";
-import { sculpture } from "./sculpture";
+import { useEffect } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { pathFor } from "./Journey";
+import { nav } from "@/data/content";
+const all = (s: string) =>
+  Array.from(document.querySelectorAll<HTMLElement>(s));
+const one = (s: string) => document.querySelector<HTMLElement>(s)!;
+const cinema =
+  "(min-width:1000px) and (min-height:690px) and (pointer:fine) and (prefers-reduced-motion:no-preference)";
 export default function Motion({
   paused,
-  canvas,
   ar,
+  mark,
 }: {
   paused: boolean;
-  canvas: RefObject<HTMLCanvasElement | null>;
   ar: boolean;
+  mark: (s: string) => void;
 }) {
-  const art = useRef<ReturnType<typeof sculpture>>(undefined);
-  useEffect(() => () => art.current?.destroy(), []);
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle("still", paused);
-    if (!paused && !art.current && canvas.current)
-      art.current = sculpture(canvas.current);
-    art.current?.play(!paused);
-    if (paused) return;
-    function point(e: PointerEvent) {
-      if (e.pointerType !== "mouse" || !(e.target instanceof Element)) return;
-      const target = e.target.closest<HTMLElement>(".card,.tile,.grant");
-      if (!target) return;
-      const rect = target.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width,
-        y = (e.clientY - rect.top) / rect.height;
-      target.style.setProperty("--mx", x * 100 + "%");
-      target.style.setProperty("--my", y * 100 + "%");
-      target.style.setProperty("--rx", (0.5 - y) * 7 + "deg");
-      target.style.setProperty("--ry", (x - 0.5) * 7 + "deg");
+    const initial = location.hash;
+    const target = document.getElementById(initial.slice(1));
+    if (!target) return;
+    let cancelled = false;
+    const position = () => {
+      if (!cancelled && location.hash === initial)
+        target.scrollIntoView({ block: "start", behavior: "instant" });
+    };
+    const stop = () => {
+      cancelled = true;
+    };
+    addEventListener("wheel", stop, { passive: true });
+    addEventListener("touchstart", stop, { passive: true });
+    const id = requestAnimationFrame(() => {
+      position();
+      document.fonts.ready.then(position);
+    });
+    return () => {
+      stop();
+      cancelAnimationFrame(id);
+      removeEventListener("wheel", stop);
+      removeEventListener("touchstart", stop);
+    };
+  }, []);
+  useEffect(() => {
+    if (paused || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    let stop: (() => void) | undefined,
+      cancelled = false;
+    if (typeof WebGL2RenderingContext !== "undefined")
+      import("./sculpture")
+        .then((m) => {
+          if (!cancelled) stop = m.start();
+        })
+        .catch(() => {});
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, [paused]);
+  useEffect(() => {
+    const head = one("header"),
+      cursor = one(".cursor"),
+      steps = all(".chapter"),
+      stage = one(".scenes");
+    const desktop = matchMedia(cinema),
+      links = all("nav a"),
+      light = all("#cor,.paper");
+    let points: number[] = [],
+      ranges: number[][] = [],
+      max = 1,
+      raf = 0,
+      current = -1,
+      measure = 0;
+    function update() {
+      raf = 0;
+      const y = scrollY + 110;
+      const i = Math.max(0, points.filter((v) => v <= y).length - 1);
+      if (i !== current) {
+        current = i;
+        mark(nav[i][0]);
+        const a = links[i];
+        cursor.style.width = a.offsetWidth + "px";
+        cursor.style.transform = "translateX(" + a.offsetLeft + "px)";
+      }
+      head.classList.toggle("compact", scrollY > 36);
+      head.classList.toggle(
+        "day",
+        ranges.some(([a, b]) => scrollY + 40 >= a && scrollY + 40 < b),
+      );
+      head.style.setProperty("--progress", String(Math.min(1, scrollY / max)));
     }
-    document.addEventListener("pointermove", point, { passive: true });
-    let disposed = false,
-      clear = () => {};
-    async function init() {
-      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
-        import("gsap"),
-        import("gsap/ScrollTrigger"),
-      ]);
-      if (disposed) return;
-      gsap.registerPlugin(ScrollTrigger);
-      const ctx = gsap.context(() => {
-        const all = gsap.utils.toArray<HTMLElement>;
-        all(
-          ".wrap>h2, .sub, .moreWork details, .award, .grant, .outreach .tile, .grid .tile, .card, .cor",
-        ).forEach((el) => {
-          const group = el.closest(".grid,.projects,.outreach");
-          const index = group ? Array.from(group.children).indexOf(el) : 0;
-          gsap.from(el, {
-            y: group ? 60 : 34,
-            scale: group ? 0.95 : 1,
-            duration: 0.95,
-            delay: innerWidth > 760 ? 0.095 * index : 0,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: { trigger: el, start: "top 99%", once: true },
+    function scroll() {
+      if (!raf) raf = requestAnimationFrame(update);
+    }
+    function read() {
+      points = nav.map(
+        ([id]) => one("#" + id).getBoundingClientRect().top + scrollY,
+      );
+      ranges = light.map((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.top + scrollY, r.bottom + scrollY];
+      });
+      max = Math.max(1, document.body.scrollHeight - innerHeight);
+      current = -1;
+      update();
+    }
+    head.addEventListener("transitionend", align);
+    function align(e: TransitionEvent) {
+      if (e.propertyName === "max-width") read();
+    }
+    const obs = new ResizeObserver(() => {
+      cancelAnimationFrame(measure);
+      measure = requestAnimationFrame(() => {
+        read();
+        ScrollTrigger.refresh();
+      });
+    });
+    obs.observe(document.body);
+    addEventListener("scroll", scroll, { passive: true });
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      if (paused || matchMedia("(prefers-reduced-motion:reduce)").matches)
+        return;
+      const mm = gsap.matchMedia();
+      mm.add(cinema, () => {
+        stage.classList.add("pinned");
+        let last = -1;
+        function chapter(p: number) {
+          const n = Math.min(4, Math.floor(p * 5));
+          if (n !== last) {
+            last = n;
+            steps.forEach((step, i) => {
+              step.inert = n !== i;
+              step.dataset.visible = String(n === i);
+              const art = step.querySelector<HTMLElement>("[data-model]");
+              if (art) art.dataset.visible = String(n === i);
+            });
+            one(".sceneNav span").textContent = "0" + (n + 1) + " / 05";
+          }
+          stage.style.setProperty("--scene", String(p));
+          const model = steps[n].querySelector<HTMLElement>("[data-model]");
+          if (model) model.dataset.scroll = String(p * 5 - n);
+          steps[n].style.setProperty("--travel", String(p * 5 - n));
+        }
+        chapter(0);
+        ScrollTrigger.create({
+          trigger: "#khos",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: true,
+          onUpdate: (self) => chapter(self.progress),
+        });
+        return () => {
+          stage.classList.remove("pinned");
+          steps.forEach((step) => {
+            step.inert = false;
+            delete step.dataset.visible;
           });
-        });
-        gsap.to(".orb", {
-          yPercent: 19,
-          scale: 0.77,
-          scrollTrigger: {
-            trigger: "#top",
-            start: "top top",
-            end: "bottom top",
-            scrub: 0.55,
-          },
-        });
-        gsap.from(".cover", {
-          clipPath: "inset(12% 12% 12% 12% round 60px)",
-          scrollTrigger: {
-            trigger: ".cover",
-            start: "top 97%",
-            end: "top 24%",
-            scrub: 0.55,
-          },
-        });
-        all(".cover img,.monogram img").forEach((img) =>
-          gsap.fromTo(
-            img,
-            { scale: 1.24, yPercent: -6 },
-            {
-              scale: 1.12,
-              yPercent: 5,
-              scrollTrigger: {
-                trigger: img.parentElement!,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: 0.6,
-              },
-            },
-          ),
-        );
-        all(".feature>div:not(.monogram)").forEach((group) =>
-          gsap.from(group.children, {
-            y: 28,
-            stagger: 0.085,
-            duration: 0.82,
-            ease: "power3.out",
-            clearProps: "transform",
-            scrollTrigger: { trigger: group, start: "top 93%", once: true },
-          }),
-        );
-        gsap.from(".monogram svg", {
-          rotation: -14,
-          scale: 0.4,
-          opacity: 0.1,
-          scrollTrigger: {
-            trigger: ".monogram",
-            start: "top 93%",
-            end: "center 60%",
-            scrub: 0.5,
-          },
-        });
-        gsap.from(".stats>div", {
-          y: 38,
-          stagger: 0.09,
-          duration: 0.8,
-          ease: "power3.out",
-          scrollTrigger: { trigger: ".stats", start: "top 95%", once: true },
-        });
-        all("[data-count]").forEach((el) => {
-          const obj = { n: 0 };
-          gsap.to(obj, {
-            n: Number(el.dataset.count),
-            duration: 1.65,
-            ease: "power3.out",
-            onUpdate: () => {
-              el.textContent = Math.round(obj.n).toLocaleString("en-US");
-            },
-            scrollTrigger: { trigger: el, start: "top 98%", once: true },
-          });
-        });
-        gsap.to(".line", {
-          scaleY: 1,
-          transformOrigin: "top",
-          scrollTrigger: {
-            trigger: ".timeline",
-            start: "top 75%",
-            end: "bottom 70%",
-            scrub: true,
-          },
-        });
-        gsap.from("footer .actions", {
-          scale: 0.8,
-          y: 26,
-          scrollTrigger: {
-            trigger: "footer",
-            start: "top 95%",
-            end: "bottom bottom",
-            scrub: 0.45,
+          all(".chapter [data-model]").forEach(
+            (el) => delete el.dataset.visible,
+          );
+        };
+      });
+      all("[data-model]").forEach((el) => {
+        const cor = el.dataset.model === "cor";
+        ScrollTrigger.create({
+          trigger: cor ? "#cor" : el,
+          start: () => (cor && desktop.matches ? "top top" : "top bottom"),
+          end: () => (cor && desktop.matches ? "bottom bottom" : "bottom top"),
+          scrub: true,
+          onUpdate: ({ progress }) => {
+            if (desktop.matches && el.closest(".chapter")) return;
+            el.dataset.scroll = String(progress);
+            el.closest<HTMLElement>(".chapter")?.style.setProperty(
+              "--travel",
+              String(progress),
+            );
+            if (cor)
+              one(".corStage").style.setProperty("--scene", String(progress));
           },
         });
       });
-      const resize = new ResizeObserver(() => ScrollTrigger.refresh());
-      resize.observe(document.body);
-      clear = () => {
-        resize.disconnect();
-        ctx.revert();
-        document
-          .querySelectorAll<HTMLElement>("[data-count]")
-          .forEach(
-            (el) =>
-              (el.textContent = Number(el.dataset.count).toLocaleString(
-                "en-US",
-              )),
+      all(".trace").forEach((svg) => {
+        const heart = svg.dataset.heart === "true",
+          line = svg.querySelector("path")!;
+        function draw(p: number) {
+          line.setAttribute("d", pathFor(heart, p));
+          svg.style.color = heart
+            ? "rgb(" +
+              [48 + 41 * p, 217 - 17 * p, 139 + 116 * p].join(",") +
+              ")"
+            : "rgb(" +
+              [148 - 100 * p, 103 + 114 * p, 255 - 116 * p].join(",") +
+              ")";
+        }
+        draw(0);
+        if (heart) {
+          ScrollTrigger.create({
+            trigger: svg,
+            start: "top 95%",
+            end: "bottom 34%",
+            scrub: true,
+            onUpdate: (self) => draw(self.progress),
+          });
+        } else {
+          const art = one(".art");
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: "#top",
+              start: "top top",
+              endTrigger: "#stats",
+              end: "bottom 46%",
+              scrub: true,
+              invalidateOnRefresh: true,
+              onUpdate: (self) => draw(Math.min(1, self.progress * 1.24)),
+            },
+          });
+          tl.fromTo(
+            svg,
+            {
+              opacity: 0,
+              x: () => art.offsetLeft + art.offsetWidth / 2 - innerWidth / 2,
+              y: () =>
+                art.offsetTop +
+                art.offsetHeight / 2 -
+                svg.clientHeight / 2 -
+                one("#top").offsetHeight -
+                one("#stats").offsetHeight,
+              scaleX: () => (art.offsetWidth / innerWidth) * 0.86,
+              scaleY: () => (art.offsetWidth * 0.58) / svg.clientHeight,
+            },
+            {
+              opacity: 1,
+              x: 0,
+              y: 0,
+              scaleX: 1,
+              scaleY: 1,
+              duration: 1,
+              ease: "power1.out",
+            },
+            0,
+          ).to(
+            art,
+            { opacity: 0, scale: 0.84, duration: 0.67, ease: "none" },
+            0,
           );
-      };
+        }
+      });
+      gsap.from(".line", {
+        scaleY: 0,
+        transformOrigin: "top",
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".timeline",
+          start: "top 78%",
+          end: "bottom 60%",
+          scrub: true,
+        },
+      });
+      gsap.from(".medals svg", {
+        rotationY: 100,
+        opacity: 0,
+        stagger: 0.14,
+        duration: 0.95,
+        scrollTrigger: { trigger: ".medals", start: "top 90%", once: true },
+      });
+      gsap.from("footer h2 span", {
+        opacity: 0,
+        y: 26,
+        duration: 0.6,
+        stagger: 0.1,
+        scrollTrigger: { trigger: "footer h2", once: true },
+      });
+      all(".reveal,.award,.instruments svg").forEach((el) =>
+        gsap.from(el, {
+          y: 20,
+          opacity: 0,
+          duration: 0.48,
+          ease: "power2.out",
+          scrollTrigger: { trigger: el, start: "top 99%", once: true },
+        }),
+      );
+      all("[data-count]").forEach((el, i) => {
+        if (el.dataset.done) return;
+        const state = { n: 0 },
+          end = Number(el.dataset.count);
+        gsap.to(state, {
+          n: end,
+          duration: 1,
+          delay: i < 4 ? i * 0.075 : 0,
+          ease: "power2.out",
+          onUpdate: () => {
+            el.textContent = Math.round(state.n).toLocaleString("en-US");
+          },
+          onComplete: () => {
+            el.dataset.done = "1";
+          },
+          scrollTrigger: { trigger: el, start: "top 96%", once: true },
+        });
+      });
+    });
+    const focus = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) =>
+          e.target.classList.toggle("lit", e.isIntersecting),
+        ),
+      { rootMargin: "-31% 0px -41%" },
+    );
+    all(".award").forEach((el) => focus.observe(el));
+    function pointer(e: PointerEvent) {
+      if (e.pointerType !== "mouse" || paused) return;
+      const target = (e.target as HTMLElement).closest<HTMLElement>(
+        "footer,.actions .btn",
+      );
+      if (!target) return;
+      const r = target.getBoundingClientRect(),
+        x = e.clientX - r.left,
+        y = e.clientY - r.top;
+      if (target.tagName === "FOOTER") {
+        target.style.setProperty("--x", x + "px");
+        target.style.setProperty("--y", y + "px");
+      } else {
+        target.style.translate =
+          (x - r.width / 2) * 0.08 + "px " + (y - r.height / 2) * 0.15 + "px";
+        target.onpointerleave = () => {
+          target.style.translate = "";
+        };
+      }
     }
-    init().catch(() => {});
+    addEventListener("pointermove", pointer, { passive: true });
+    read();
     return () => {
-      disposed = true;
-      document.removeEventListener("pointermove", point);
-      clear();
+      head.removeEventListener("transitionend", align);
+      ctx.revert();
+      focus.disconnect();
+      obs.disconnect();
+      cancelAnimationFrame(raf);
+      cancelAnimationFrame(measure);
+      removeEventListener("scroll", scroll);
+      removeEventListener("pointermove", pointer);
+      all("[data-count]").forEach(
+        (el) =>
+          (el.textContent = Number(el.dataset.count).toLocaleString("en-US")),
+      );
     };
-  }, [paused, ar, canvas]);
+  }, [ar, paused, mark]);
   return null;
 }

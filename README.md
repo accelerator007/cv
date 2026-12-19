@@ -1,14 +1,22 @@
-# Ali Al-Ajmi · alialajmi.uk
+# Ali Al-Ajmi · Cinematic V3
 
-Bilingual Next.js portfolio exported to static files for Cloudflare Workers. Use Node 22. Run `npm ci`, then `npm run dev` for local development. Run `npm run lint` for TypeScript checks and `npm run build` to generate `out/`. Run `npm run preview` to test the Cloudflare configuration locally. Deployment uses the existing Wrangler configuration and is separate from review.
+Bilingual, single-page Next.js portfolio exported to Cloudflare Workers static assets. Use Node 22 and npm. Run `npm ci`, then `npm run dev`. Check types with `npm run lint`. Build with `npm run build` and inspect `out/`, or use `npm run preview` for a local Wrangler preview. No runtime keys or database are required.
 
-## Updating content
-- Edit `data/content.ts` for contact links, projects, technical skills, roles, awards and the grant amount. English comes first, Arabic second. Keep Khos first. The fourth item in each award row is the English organizer. Leave an unknown year or organizer empty.
-- Supply a JPG named public/project-KEY.jpg for each project. Add its key to scripts/assets.mjs. Build scripts generate responsive WebP variants and the social card in public/media/. The current project illustrations are illustrative. Replace them with approved photos when available.
-- Replace public/Ali-Al-Ajmi-CV.pdf with the reviewed public CV only. Omit private reference details. Update study status in both languages and the PDF after graduation.
-- Edit components/Repositories.tsx for GitHub picks and exclusions. Data is cached locally for one hour. Public requests use no keys. Website copy and the two hero texts are in components/Portfolio.tsx. Metadata is in app/layout.tsx.
-- For release, test both languages, anchor links, Escape and focus in dialogs, mobile navigation, CV download, copy email, repository fallback, and reduced motion. Check the generated sitemap, share image and PDF on the preview host before merging.
+## Content edits
 
+- Update contact links, projects, skills, roles, awards and the research grant in `data/content.ts`. English comes first, Arabic second. The first project is Khos. Keep the research grant and Upgrade funding separate. Update the introductory copy, education and workshops in `components/Portfolio.tsx`. Review both languages after every edit.
+- Use `components/Journey.tsx` for the five Khos chapters, trap parts, demo data and COR sensors. Keep concept and sample-data disclosures. Add confirmed publication or interview links only when available.
+- Edit `components/Gallery.tsx` for project links, illustrations and the command palette. Preserve shared hash IDs. Keep gallery artwork in project order. The static project JPGs are illustrative. Rebuild to generate responsive media, the original palm grove and the share image via `scripts/assets.mjs`.
+- Replace `public/Ali-Al-Ajmi-CV.pdf` with an approved public copy. Update final-year status in both languages and the PDF after graduation.
+- The three bilingual descriptions in `components/Repositories.tsx` define the GitHub shortlist. The public metadata cache expires in one hour. Increment the cache key when changing the shortlist.
+- Search metadata and structured data are in `app/layout.tsx`. The Arabic page title and description are in the portfolio component.
 
-## Motion
-The WebGL 2 hero is rendered by components/sculpture.ts. Its static preview public/orbit.webp also supplies the share image. The page follows the device’s reduced-motion preference and displays the static preview when motion is reduced. CSS handles highlights and the pulse trace, and GSAP coordinates scroll effects in components/Motion.tsx.
+## Motion and assets
+
+The four Blender models are included as gzipped GLB files under `public/models/`. Regeneration is optional. Install bpy 4.3.0 and numpy below 2 in a separate Python 3.11 environment. From the repository root run `python scripts/models.py`. Keep mesh prefixes used by `components/sculpture.ts`. Refresh matching WebP fallbacks after changing geometry. The browser loads Three.js dynamically, decodes models near the viewport and moves one canvas between visible scenes. When rendering is unavailable, the static WebP images remain. Reduced motion disables pinning and WebGL.
+
+GSAP scroll ranges and SVG interpolation are in `components/Motion.tsx` and `components/Journey.tsx`. Keep the desktop query in sync with `app/globals.css`. Test both directions of scrolling, reduced motion, touch, Tab and Escape, language switches, Ctrl or Cmd K, the CV, project links, 404 and all five trap transitions. Verify the measurements are illustrations.
+
+## Release and recovery
+
+Review the preview built from `redesign/cinematic-v3` before merging to main. After approval verify the Cloudflare build, domain, direct links, GLB downloads, 404 and PDF. The pre-V3 revision is `86074410249077ab22df4f2573c4f5a4c37b14c6`. For recovery, redeploy that known-good revision or revert the release merge in a new pull request. Avoid rewriting shared history.
