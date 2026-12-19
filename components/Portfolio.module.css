@@ -1,0 +1,203 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  min-height: max(720px, 100svh);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  text-align: center;
+  padding: 110px 20px 108px;
+}
+.terrain,
+.grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.terrain {
+  background: url(/media/terrain.webp) center bottom/100% 93% no-repeat;
+  will-change: transform;
+  animation: drift 14s ease-in-out infinite alternate;
+  mask-image: linear-gradient(
+    transparent,
+    #000 20%,
+    #000 80%,
+    transparent 100%
+  );
+}
+.grid {
+  background:
+    linear-gradient(#ffffff08 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff08 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 40%, #ff304015, transparent 49%);
+  background-size:
+    72px 72px,
+    72px 72px,
+    100% 100%;
+  mask-image: linear-gradient(transparent, #000 26%, #000 65%, transparent 94%);
+}
+.intro {
+  position: relative;
+  margin-top: -3vh;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: #e6e4e6;
+  font-size: 11px;
+  letter-spacing: 0.13em;
+}
+.status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #40dfa0;
+  box-shadow:
+    0 0 0 4px #30cf9820,
+    0 0 16px #34d399aa;
+}
+.intro h1 {
+  font-size: clamp(90px, 11.4vw, 188px);
+  letter-spacing: -0.045em;
+  margin: 30px 0 16px;
+  line-height: 0.99;
+  font-weight: 700;
+  animation: headline 0.7s both;
+}
+.intro h1 span {
+  white-space: nowrap;
+}
+.intro h1 em {
+  color: #ff394f;
+  text-shadow: 0 0 45px #ff394f66;
+}
+.role {
+  font: 500 clamp(27px, 2.7vw, 42px) var(--display);
+  letter-spacing: -0.045em;
+  animation: intro 0.7s 0.13s both;
+}
+.intro p {
+  max-width: 515px;
+  font-size: clamp(16px, 1.3vw, 19px);
+  margin: 18px auto 30px;
+  animation: intro 0.7s 0.22s both;
+  text-wrap: balance;
+  color: #bbbcc6;
+}
+.intro > div:last-child {
+  justify-content: center;
+  animation: intro 0.65s 0.29s both;
+}
+.bottom {
+  position: absolute;
+  bottom: 33px;
+  width: min(90%, 1280px);
+  display: flex;
+  justify-content: space-between;
+  color: #c0bfc6;
+}
+.bottom > * {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font: 500 11px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.bottom svg {
+  width: 17px;
+  color: var(--accent);
+}
+:global([dir="rtl"]) .intro h1 {
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+:global([dir="rtl"]) .role,
+:global([dir="rtl"]) .bottom > *,
+:global([dir="rtl"]) .status {
+  letter-spacing: 0;
+}
+@media (hover: hover) {
+  .hero:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(
+      360px at var(--x, 50%) var(--y, 40%),
+      #ed1a3712,
+      transparent
+    );
+  }
+}
+@keyframes drift {
+  to {
+    transform: scale(1.065) translateY(1%);
+  }
+}
+@keyframes headline {
+  from {
+    transform: translateY(15px);
+  }
+}
+@keyframes intro {
+  from {
+    transform: translateY(22px);
+    opacity: 0;
+  }
+}
+@media (max-width: 760px) {
+  .intro h1 {
+    font-size: 13.4vw;
+    margin: 25px 0 15px;
+  }
+  .hero {
+    min-height: max(675px, 100svh);
+  }
+  .terrain {
+    background-image: url(/media/mobile.webp);
+    background-size: 115% 62%;
+  }
+  .intro p {
+    max-width: 380px;
+  }
+  .bottom > * {
+    font-size: 9px;
+  }
+  .status {
+    font-size: 10px;
+  }
+  .bottom {
+    bottom: 21px;
+  }
+}
+@media (max-width: 520px) {
+  .intro h1 {
+    font-size: min(20vw, 100px);
+    line-height: 0.88;
+  }
+  .intro h1 span {
+    display: block;
+  }
+  .role {
+    font-size: 6.1vw;
+  }
+  .intro p {
+    font-size: 15px;
+    max-width: 340px;
+  }
+  .terrain {
+    background-size: 120% 50%;
+  }
+  .intro {
+    margin-top: -4vh;
+  }
+  .intro > div:last-child {
+    gap: 9px;
+  }
+  :global([dir="rtl"]) .intro h1 {
+    line-height: 1.08;
+  }
+}

@@ -1,209 +1,600 @@
-'use client';
-
-import { useEffect, useState } from 'react';
-
-type Lang = 'en' | 'ar';
-
-type GitHubRepo = {
-  id: number;
-  name: string;
-  html_url: string;
-  description: string | null;
-  language: string | null;
-  stargazers_count: number;
-  updated_at: string;
-  fork: boolean;
-  archived: boolean;
-};
-
-const content = {
-  en: {
-    nav: ['About', 'Expertise', 'Projects', 'Recognition', 'Contact'],
-    role: 'Ali Al-Ajmi — Systems Engineer & Founder',
-    headline: <>Building systems that <em>move</em><br/>from idea to impact.</>,
-    intro: 'Networking & Database Engineer based in Oman. I design connected products across autonomous drones, edge AI, IoT, and cloud infrastructure.',
-    cta: 'View selected work', status: 'Available for ambitious collaborations',
-    hi: "Hi, I'm Ali.", bioTitle: 'I build the complete system — not just one layer.',
-    bio: 'My work starts with a real operational problem and follows it through hardware, software, data, deployment, and the people who use it. As CEO of Khos, I lead the development of autonomous technology for sustainable agriculture in Oman.',
-    principle: 'Useful technology should feel clear, dependable, and alive.',
-    expertise: 'What I bring to the table', work: 'Selected Work', recognition: 'Recognition',
-    workIntro: 'Four systems built around real problems, real environments, and measurable outcomes.',
-    githubEyebrow: 'LIVE FROM GITHUB', githubTitle: 'The full repository archive.',
-    githubIntro: 'Every public project I own, synced automatically from GitHub.',
-    githubLoading: 'Syncing repositories…', githubError: 'The live archive is temporarily unavailable.',
-    githubFallback: 'View all on GitHub', githubEmpty: 'No public repositories to show yet.', githubUpdated: 'Updated',
-    motionLabel: 'Built in Oman · Designed for the field', motionTitle: 'Where physical systems meet intelligent software.',
-    contactTitle: <>Let’s build something <em>real.</em></>, contactBody: 'Have a difficult system, product, or field problem? I’m open to the conversation.', contactCta: 'Start a conversation',
-    talk: 'Let’s talk', expertiseLabel: '01 / EXPERTISE', projectsLabel: '02 / PROJECTS', recognitionLabel: '03 / RECOGNITION',
-    stats: ['Deployed projects', 'First-place awards', 'Second-place award'],
-    footerRole: 'Systems Engineer · CEO of Khos', footerPlace: 'Muscat, Sultanate of Oman',
-  },
-  ar: {
-    nav: ['عني', 'الخبرات', 'المشاريع', 'الإنجازات', 'تواصل'],
-    role: 'علي العجمي — مهندس أنظمة ومؤسس',
-    headline: <>أحوّل <em>الفكرة</em><br/>إلى نظام يصنع أثراً.</>,
-    intro: 'مهندس شبكات وقواعد بيانات من عُمان. أصمم منتجات مترابطة تجمع الطائرات المسيّرة والذكاء الطرفي وإنترنت الأشياء والبنية السحابية.',
-    cta: 'استعرض الأعمال', status: 'متاح للتعاون في المشاريع الطموحة',
-    hi: 'مرحباً، أنا علي.', bioTitle: 'أبني المنظومة كاملة — وليس طبقة واحدة فقط.',
-    bio: 'يبدأ عملي من مشكلة تشغيلية حقيقية ويمتد عبر العتاد والبرمجيات والبيانات والنشر والأشخاص الذين يستخدمون النظام. بصفتي الرئيس التنفيذي لـ Khos، أقود تطوير تقنيات ذاتية للزراعة المستدامة في عُمان.',
-    principle: 'التقنية المفيدة يجب أن تكون واضحة، موثوقة، وحيوية.',
-    expertise: 'خبرات أبني بها أنظمة متكاملة', work: 'مشاريع مختارة', recognition: 'الإنجازات',
-    workIntro: 'أربعة أنظمة بُنيت حول مشاكل واقعية وبيئات حقيقية ونتائج قابلة للقياس.',
-    githubEyebrow: 'مباشر من GITHUB', githubTitle: 'أرشيف المستودعات الكامل.',
-    githubIntro: 'كل مشاريعي العامة التي أملكها، متزامنة تلقائياً من GitHub.',
-    githubLoading: 'جاري مزامنة المستودعات…', githubError: 'الأرشيف المباشر غير متاح مؤقتاً.',
-    githubFallback: 'عرض الكل في GitHub', githubEmpty: 'لا توجد مستودعات عامة لعرضها حالياً.', githubUpdated: 'آخر تحديث',
-    motionLabel: 'صُنع في عُمان · صُمم للميدان', motionTitle: 'حيث تلتقي الأنظمة المادية بالبرمجيات الذكية.',
-    contactTitle: <>لنبنِ شيئاً <em>حقيقياً.</em></>, contactBody: 'لديك نظام معقد أو منتج أو مشكلة ميدانية؟ أنا مستعد للنقاش.', contactCta: 'ابدأ المحادثة',
-    talk: 'تواصل معي', expertiseLabel: '01 / الخبرات', projectsLabel: '02 / المشاريع', recognitionLabel: '03 / الإنجازات',
-    stats: ['مشاريع منفّذة', 'جوائز بالمركز الأول', 'جائزة بالمركز الثاني'],
-    footerRole: 'مهندس أنظمة · الرئيس التنفيذي لخوص', footerPlace: 'مسقط، سلطنة عُمان',
-  },
-};
-
-const expertise = [
-  { en:'Autonomous Systems', ar:'الأنظمة الذاتية', text:'Flight controllers, mission design, drone integration, field reliability.', arText:'متحكمات الطيران، تصميم المهام، تكامل الطائرات المسيّرة والموثوقية الميدانية.' },
-  { en:'Edge AI & IoT', ar:'الذكاء الطرفي وإنترنت الأشياء', text:'Jetson, Raspberry Pi, ESP32, computer vision, distributed sensors.', arText:'Jetson وRaspberry Pi وESP32 والرؤية الحاسوبية وشبكات المستشعرات الموزعة.' },
-  { en:'Cloud & Data', ar:'السحابة والبيانات', text:'AWS, Oracle Cloud, Linux, SQL, secure data infrastructure.', arText:'AWS وOracle Cloud وLinux وSQL وبنية بيانات آمنة وقابلة للتوسع.' },
-];
-
-const projects = [
-  { title:'Khos System', ar:'نظام خوص', text:'Autonomous detection and response for the Red Palm Weevil epidemic.', arText:'نظام ذاتي للكشف المبكر والاستجابة لآفة سوسة النخيل الحمراء.', image:'/project-khos.jpg', tags:'EDGE AI · IOT · DRONES', arTags:'ذكاء طرفي · إنترنت الأشياء · طائرات مسيّرة' },
-  { title:'Autonomous Logistics', ar:'الخدمات اللوجستية الذاتية', text:'Field drones with electromagnetic grippers for transport and trap replacement.', arText:'طائرات ميدانية بقوابض كهرومغناطيسية للنقل واستبدال المصائد.', image:'/project-logistics.jpg', tags:'ROBOTICS · FLIGHT CONTROL', arTags:'روبوتات · تحكم بالطيران' },
-  { title:'Biometric Attendance', ar:'نظام الحضور البيومتري', text:'A privacy-first, local facial recognition system for school infrastructure.', arText:'نظام تعرّف محلي على الوجوه يضع الخصوصية أولاً ومصمم للبنية المدرسية.', image:'/project-biometric.jpg', tags:'COMPUTER VISION · ON-PREMISE', arTags:'رؤية حاسوبية · تشغيل محلي' },
-  { title:'Potron Web Audit', ar:'منصة Potron', text:'Automated performance, accessibility, SEO, and security auditing.', arText:'تدقيق آلي للأداء وإمكانية الوصول وتحسين محركات البحث والأمان.', image:'/project-potron.jpg', tags:'AI · WEB PLATFORM', arTags:'ذكاء اصطناعي · منصة ويب' },
-];
-
-const awards = [
-  ['2026', '1st Place · ESG Forum Hackathon', 'المركز الأول · هاكاثون منتدى ESG'],
-  ['2026', '1st Place · CardioTech Competition', 'المركز الأول · مسابقة كارديوتك'],
-  ['2025', '2nd Place · Sohar University Innovation Competition', 'المركز الثاني · مسابقة الابتكار بجامعة صحار'],
-  ['UTAS', '1st Place · Entrepreneurship Competition', 'المركز الأول · مسابقة ريادة الأعمال'],
-  ['RIYADA', '1st Place · Startup Award', 'المركز الأول · جائزة ريادة'],
-];
-
-function GitHubProjects({ lang }: { lang: Lang }) {
-  const [repos, setRepos] = useState<GitHubRepo[]>([]);
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const t = content[lang];
-
+"use client";
+import { useState, useEffect, useRef } from "react";
+import {
+  ArrowUpRight,
+  ArrowDown,
+  Download,
+  MapPin,
+  Menu,
+  X,
+  Mouse,
+  Copy,
+  Check,
+  ArrowUp,
+  Network,
+  CodeXml,
+  Cpu,
+  Radio,
+  Plane,
+  Cloud,
+  Trophy,
+  GraduationCap,
+  FlaskConical,
+  ArrowRight,
+} from "lucide-react";
+import {
+  email,
+  phone,
+  cv,
+  social,
+  nav,
+  projects,
+  roles,
+  skills,
+  awards,
+  grant,
+} from "@/data/content";
+import Repositories from "./Repositories";
+import Motion from "./Motion";
+import s from "./Portfolio.module.css";
+const icons = [Network, CodeXml, Cpu, Radio, Plane, Cloud];
+const logo = (
+  <svg width="54" height="39" viewBox="0 0 54 36" aria-hidden="true">
+    <path d="M0 34 18 1l9 17-5 9-4-9-9 16Z" fill="currentColor" />
+    <path d="M15 34 33 1l18 33H41l-8-16-9 16Z" fill="#ff394f" />
+  </svg>
+);
+function photo(key: string, alt: string) {
+  return (
+    <img
+      width="1400"
+      height="900"
+      loading="lazy"
+      src={"/media/" + key + "1400.webp"}
+      srcSet={
+        "/media/" + key + "640.webp 640w, /media/" + key + "1400.webp 1400w"
+      }
+      sizes="(max-width:760px) 100vw, 60vw"
+      alt={alt}
+    />
+  );
+}
+function Clock() {
+  const [time, set] = useState("");
   useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadRepos() {
-      try {
-        const cached = sessionStorage.getItem('ali-github-repos');
-        if (cached) {
-          setRepos(JSON.parse(cached));
-          setState('ready');
-          return;
-        }
-
-        const response = await fetch('https://api.github.com/users/accelerator007/repos?per_page=100&sort=updated&type=owner', {
-          headers: { Accept: 'application/vnd.github+json' },
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error('GitHub request failed');
-
-        const data = (await response.json()) as GitHubRepo[];
-        const ownedProjects = data.filter(repo => !repo.fork && !repo.archived);
-        sessionStorage.setItem('ali-github-repos', JSON.stringify(ownedProjects));
-        setRepos(ownedProjects);
-        setState('ready');
-      } catch (error) {
-        if ((error as Error).name !== 'AbortError') setState('error');
+    const tick = () =>
+      set(
+        new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Muscat",
+          hour: "2-digit",
+          minute: "2-digit",
+        }).format(new Date()),
+      );
+    tick();
+    const h = setInterval(tick, 15000);
+    return () => clearInterval(h);
+  }, []);
+  return <bdi>{time} GMT+4</bdi>;
+}
+export default function Portfolio() {
+  const [ar, setAr] = useState(false),
+    [menu, open] = useState(false),
+    [active, mark] = useState("top"),
+    [selected, select] = useState(0),
+    [copied, copy] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null),
+    toggle = useRef<HTMLButtonElement>(null),
+    anchor = useRef<[Element, number] | null>(null);
+  const t = (en: string, arabic: string) => (ar ? arabic : en);
+  const l = ar ? 1 : 0,
+    p = projects[selected],
+    k = projects[0];
+  useEffect(() => {
+    try {
+      setAr(localStorage.getItem("language") === "ar");
+    } catch {}
+    const entries = nav.map(([id]) => document.getElementById(id)!);
+    function scan() {
+      let current = "top";
+      entries.forEach((e) => {
+        if (e.getBoundingClientRect().top <= 155) current = e.id;
+      });
+      mark(current);
+      document.documentElement.style.setProperty(
+        "--progress",
+        String(
+          scrollY /
+            Math.max(1, document.documentElement.scrollHeight - innerHeight),
+        ),
+      );
+    }
+    function esc(e: KeyboardEvent) {
+      if (
+        e.key === "Escape" &&
+        !dialog.current?.open &&
+        toggle.current?.getAttribute("aria-expanded") === "true"
+      ) {
+        open(false);
+        toggle.current.focus();
       }
     }
-
-    loadRepos();
-    return () => controller.abort();
+    scan();
+    addEventListener("scroll", scan, { passive: true });
+    addEventListener("keydown", esc);
+    return () => {
+      removeEventListener("scroll", scan);
+      removeEventListener("keydown", esc);
+    };
   }, []);
-
-  return <div className="github-archive" data-reveal>
-    <div className="github-heading">
-      <div><small>{t.githubEyebrow}</small><h3>{t.githubTitle}</h3><p>{t.githubIntro}</p></div>
-      <a href="https://github.com/accelerator007?tab=repositories" target="_blank" rel="noreferrer">{t.githubFallback} ↗</a>
-    </div>
-
-    {state === 'loading' && <div className="github-state"><i />{t.githubLoading}</div>}
-    {state === 'error' && <div className="github-state error"><span>{t.githubError}</span><a href="https://github.com/accelerator007?tab=repositories">{t.githubFallback} ↗</a></div>}
-    {state === 'ready' && repos.length === 0 && <div className="github-state">{t.githubEmpty}</div>}
-    {state === 'ready' && repos.length > 0 && <div className="repo-grid">
-      {repos.map(repo => <a className="repo-card" key={repo.id} href={repo.html_url} target="_blank" rel="noreferrer">
-        <div className="repo-top"><span className="repo-icon" aria-hidden="true">⌁</span><b>↗</b></div>
-        <h4>{repo.name}</h4>
-        <p>{repo.description || (lang === 'ar' ? 'مستودع عام على GitHub.' : 'Public repository on GitHub.')}</p>
-        <div className="repo-meta">
-          {repo.language && <span><i />{repo.language}</span>}
-          {repo.stargazers_count > 0 && <span>★ {repo.stargazers_count}</span>}
-          <span>{t.githubUpdated} {new Intl.DateTimeFormat(lang === 'ar' ? 'ar-OM' : 'en', { month:'short', year:'numeric' }).format(new Date(repo.updated_at))}</span>
-        </div>
-      </a>)}
-    </div>}
-  </div>;
-}
-
-export default function Portfolio() {
-  const [lang, setLang] = useState<Lang>('en');
-  const [menu, setMenu] = useState(false);
-  const t = content[lang];
-
-  useEffect(() => { document.documentElement.lang=lang; document.documentElement.dir=lang==='ar'?'rtl':'ltr'; }, [lang]);
   useEffect(() => {
-    const obs = new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add('visible')),{threshold:.12});
-    document.querySelectorAll('[data-reveal]').forEach(el=>obs.observe(el));
-    return ()=>obs.disconnect();
-  },[]);
-
-  return <main>
-    <header className="topbar">
-      <a className="identity" href="#top"><span className="avatar">AA</span><strong>{lang==='ar'?'علي العجمي':'Ali Al-Ajmi'}</strong></a>
-      <nav className={menu?'nav open':'nav'}>{t.nav.map((n,i)=><a key={n} href={`#${['about','expertise','projects','recognition','contact'][i]}`} onClick={()=>setMenu(false)}>{n}</a>)}</nav>
-      <div className="controls"><button className="lang-switch" onClick={()=>setLang(lang==='en'?'ar':'en')} aria-label={lang==='en'?'Switch to Arabic':'Switch to English'}>{lang==='en'?'AR':'EN'}</button><a href="mailto:alialajmi524@gmail.com">{lang==='ar'?t.talk:'Let’s talk'} ↗</a><button className="hamb" onClick={()=>setMenu(!menu)} aria-label="Menu"><i/><i/></button></div>
-    </header>
-
-    <section className="hero" id="top">
-      <div className="hero-orbit" aria-hidden="true"><span/><span/><span/></div>
-      <p className="role" data-reveal>{t.role}</p>
-      <h1 data-reveal>{t.headline}</h1>
-      <p className="lead" data-reveal>{t.intro}</p>
-      <a className="text-link" href="#projects" data-reveal>{t.cta} <b>→</b></a>
-      <p className="availability"><i/>{t.status}</p>
-    </section>
-
-    <section className="about wrap" id="about">
-      <div className="about-copy" data-reveal><h2>{t.hi}</h2><h3>{t.bioTitle}</h3><p>{t.bio}</p><blockquote>{t.principle}</blockquote></div>
-      <div className="numbers" data-reveal><div><strong>5+</strong><span>{t.stats[0]}</span></div><div><strong>4×</strong><span>{t.stats[1]}</span></div><div><strong>01</strong><span>{t.stats[2]}</span></div></div>
-    </section>
-
-    <section className="motion" aria-label="Oman engineering visual">
-      <div className="motion-image"><div className="signal s1"/><div className="signal s2"/><div className="flight-path"/></div>
-      <div className="motion-copy" data-reveal><p>{t.motionLabel}</p><h2>{t.motionTitle}</h2></div>
-    </section>
-
-    <section className="expertise wrap" id="expertise">
-      <div className="section-title" data-reveal><small>{lang==='ar'?t.expertiseLabel:'01 / EXPERTISE'}</small><h2>{t.expertise}</h2></div>
-      <div className="expertise-grid">{expertise.map((item,i)=><article key={item.en} data-reveal><span>0{i+1}</span><h3>{lang==='ar'?item.ar:item.en}</h3><p>{lang==='ar'?item.arText:item.text}</p><i>↗</i></article>)}</div>
-    </section>
-
-    <section className="work wrap" id="projects">
-      <div className="section-title centered" data-reveal><small>{lang==='ar'?t.projectsLabel:'02 / PROJECTS'}</small><h2><em>{t.work.split(' ')[0]}</em> {t.work.split(' ').slice(1).join(' ')}</h2><p>{t.workIntro}</p></div>
-      <div className="project-grid">{projects.map((p,i)=><article key={p.title} data-reveal>
-        <div className="project-image"><img src={p.image} alt={lang==='ar'?p.ar:p.title}/><span>0{i+1}</span></div>
-        <small>{lang==='ar'?p.arTags:p.tags}</small><h3>{lang==='ar'?p.ar:p.title}</h3><p>{lang==='ar'?p.arText:p.text}</p>
-      </article>)}</div>
-      <GitHubProjects lang={lang} />
-    </section>
-
-    <section className="recognition wrap" id="recognition">
-      <div className="section-title" data-reveal><small>{lang==='ar'?t.recognitionLabel:'03 / RECOGNITION'}</small><h2>{t.recognition}</h2></div>
-      <div className="award-list">{awards.map(([year,en,ar])=><div key={en} data-reveal><span>{year}</span><h3>{lang==='ar'?ar:en}</h3><b>↗</b></div>)}</div>
-    </section>
-
-    <footer id="contact">
-      <div data-reveal><h2>{t.contactTitle}</h2><p>{t.contactBody}</p><a href="mailto:alialajmi524@gmail.com">{t.contactCta} →</a></div>
-      <aside><strong>{lang==='ar'?'علي العجمي':'Ali Al-Ajmi'}</strong><p>{lang==='ar'?t.footerRole:'Systems Engineer · CEO of Khos'}</p><p>{lang==='ar'?t.footerPlace:'Muscat, Sultanate of Oman'}</p><a className="contact-phone" href="tel:+96896709444" dir="ltr">+968 9670 9444</a></aside>
-      <div className="foot"><span>{lang==='ar'?'© 2026 علي حسين علي العجمي':'© 2026 Ali Hussein Ali Al-Ajmi'}</span><nav><a href="https://github.com/accelerator007" target="_blank" rel="noreferrer">GitHub</a><a href="https://www.linkedin.com/in/ali-alajmi-a79a9a350" target="_blank" rel="noreferrer">LinkedIn</a><a href="https://www.instagram.com/1ul3g" target="_blank" rel="noreferrer">Instagram</a></nav></div>
-    </footer>
-  </main>;
+    const root = document.documentElement;
+    root.dir = ar ? "rtl" : "ltr";
+    root.lang = ar ? "ar" : "en";
+    document.title = ar
+      ? "علي العجمي | مؤسس خوص ورئيسها التنفيذي — مهندس أنظمة"
+      : "Ali Al-Ajmi | Founder & CEO of Khos — Systems Engineer";
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute(
+        "content",
+        ar
+          ? "مشاريع علي العجمي في الطائرات المسيّرة والذكاء الاصطناعي والزراعة في سلطنة عُمان وإنجازاته البحثية."
+          : "Ali Al-Ajmi develops autonomous drones, AI and connected agricultural systems in Oman. Explore his engineering projects, research and awards.",
+      );
+    if (anchor.current) {
+      const [el, y] = anchor.current;
+      window.scrollBy({
+        top: el.getBoundingClientRect().top - y,
+        behavior: "instant",
+      });
+      anchor.current = null;
+    }
+  }, [ar]);
+  function change() {
+    const el = Array.from(
+      document.querySelectorAll("main section,footer"),
+    ).find((e) => e.getBoundingClientRect().bottom > 100);
+    if (el) anchor.current = [el, el.getBoundingClientRect().top];
+    try {
+      localStorage.setItem("language", ar ? "en" : "ar");
+    } catch {}
+    setAr(!ar);
+    open(false);
+  }
+  function show(i: number) {
+    select(i);
+    dialog.current?.showModal();
+    dialog.current?.scrollTo(0, 0);
+  }
+  const download = (
+    <a className="btn" href={cv} download>
+      <Download size={17} />
+      {t("Download CV", "تحميل السيرة")}
+    </a>
+  );
+  const tags = (project: typeof k) => (
+    <div className="tags">
+      {project.tags.map((v) => (
+        <span key={v}>{v}</span>
+      ))}
+    </div>
+  );
+  const label = (n: string, text: string) => (
+    <small className="label">
+      {n} / {text}
+    </small>
+  );
+  const place = t("Muscat, Oman", "مسقط، عُمان");
+  return (
+    <>
+      <header>
+        <div className="bar">
+          <a
+            href="#top"
+            aria-label={t("Ali Al-Ajmi", "علي العجمي")}
+            onClick={() => open(false)}
+          >
+            {logo}
+          </a>
+          <nav id="navigation" className={menu ? "open" : ""}>
+            {nav.map(([id, en, a]) => (
+              <a
+                key={id}
+                href={"#" + id}
+                aria-current={active === id ? "location" : undefined}
+                onClick={() => open(false)}
+              >
+                {t(en, a)}
+              </a>
+            ))}
+          </nav>
+          <div className="controls">
+            <button
+              onClick={change}
+              aria-label={t("AR · Switch to Arabic", "EN · Switch to English")}
+            >
+              {t("AR", "EN")}
+            </button>
+            <a
+              href="#contact"
+              className="btn small"
+              onClick={() => open(false)}
+            >
+              {t("Let's talk", "تواصل معي")} <ArrowUpRight size={16} />
+            </a>
+            <button
+              className="hamb"
+              ref={toggle}
+              aria-expanded={menu}
+              aria-controls="navigation"
+              aria-label={t("Menu", "القائمة")}
+              onClick={() => open(!menu)}
+            >
+              {menu ? <X /> : <Menu />}
+            </button>
+          </div>
+        </div>
+      </header>
+      <link
+        rel="preload"
+        as="image"
+        href="/media/terrain.webp"
+        media="(min-width: 761px)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/media/mobile.webp"
+        media="(max-width: 760px)"
+        fetchPriority="high"
+      />
+      <main onClick={() => open(false)}>
+        <section
+          className={s.hero}
+          id="top"
+          onPointerMove={(e) => {
+            if (e.pointerType === "mouse") {
+              e.currentTarget.style.setProperty("--x", e.clientX + "px");
+              e.currentTarget.style.setProperty("--y", e.clientY + "px");
+            }
+          }}
+        >
+          <div className={s.terrain} />
+          <div className={s.grid} />
+          <div className={s.intro}>
+            <small className={s.status}>
+              <i />
+              {t("Available for collaboration", "متاح للتعاون")}
+            </small>
+            <h1>
+              {t("ALI", "علي")}{" "}
+              <span>
+                {t("AL-AJMI", "العجمي")}
+                <em>.</em>
+              </span>
+            </h1>
+            <div className={s.role}>
+              {t("Engineer. Builder. Founder.", "مهندس. مبتكر. مؤسس.")}
+            </div>
+            <p>
+              {t(
+                "Founder & CEO of Khos. I build autonomous drones and AI systems for agriculture and logistics in Oman.",
+                "مؤسس خوص ورئيسها التنفيذي. أطوّر طائرات مسيّرة وأنظمة ذكية للزراعة والخدمات اللوجستية في عُمان.",
+              )}
+            </p>
+            <div className="actions">
+              <a className="btn primary" href="#projects">
+                {t("Explore my work", "استكشف أعمالي")} <ArrowDown size={17} />
+              </a>
+              {download}
+            </div>
+          </div>
+          <div className={s.bottom}>
+            <small>
+              <MapPin />
+              {place}
+            </small>
+            <a href="#stats">
+              <Mouse />
+              {t("Scroll to explore", "مرّر للاستكشاف")}
+            </a>
+          </div>
+        </section>
+        <section id="stats" className="wrap stats">
+          {[
+            [5, "+", t("Deployed projects", "مشاريع منفّذة")],
+            [
+              awards.filter((a) => a[5] === 1).length,
+              "×",
+              t("First place", "المركز الأول"),
+            ],
+            [1, "×", t("Second place", "المركز الثاني")],
+            [grant, " OMR", t("Research grant", "منحة بحثية")],
+          ].map(([n, suffix, title]) => (
+            <div key={title}>
+              <strong dir="ltr">
+                <span data-count={n}>{n.toLocaleString("en-US")}</span>
+                <em>{suffix}</em>
+              </strong>
+              <p>{title}</p>
+            </div>
+          ))}
+        </section>
+        <section id="projects" className="wrap">
+          <div className="feature reveal">
+            <div>
+              {label("01", t("Featured project", "المشروع الرئيسي"))}
+              <h2>
+                {k.name[l]}
+                <em>.</em>
+              </h2>
+              <h3>{k.desc[l]}</h3>
+              <p>{k.detail[l]}</p>
+              {tags(k)}
+              <button className="btn" onClick={() => show(0)}>
+                {t("Explore Khos", "استكشف خوص")}
+                <ArrowUpRight size={17} />
+              </button>
+            </div>
+            <button className="cover" onClick={() => show(0)}>
+              {photo("khos", k.name[l])}
+              <b>01 / KHOS</b>
+            </button>
+          </div>
+          <article className="grant reveal" id="research">
+            <div>
+              <small>
+                <FlaskConical />
+                {t("Research grant", "منحة بحثية")}
+              </small>
+              <strong dir="ltr">
+                <span data-count={grant}>1,500</span> <em>OMR</em>
+              </strong>
+            </div>
+            <div>
+              <h3>
+                {t(
+                  "AI and IoT for red palm weevil detection",
+                  "كشف سوسة النخيل الحمراء بالذكاء الاصطناعي وإنترنت الأشياء",
+                )}
+              </h3>
+              <p>
+                {t(
+                  "Research funding and technical support from Oman’s Ministry of Higher Education, Research and Innovation.",
+                  "تمويل بحثي ودعم تقني من وزارة التعليم العالي والبحث العلمي والابتكار بقيمة ١٬٥٠٠ ريال عُماني.",
+                )}
+              </p>
+            </div>
+          </article>
+          {label("02", t("Portfolio", "الأعمال"))}
+          <h2>
+            {t("Selected projects", "مشاريع مختارة")}
+            <em>.</em>
+          </h2>
+          <div className="projects">
+            {projects.slice(1).map((v, i) => (
+              <button
+                key={v.key}
+                className="card reveal"
+                onClick={() => show(i + 1)}
+              >
+                {photo(v.key, v.name[l])}
+                <b>0{i + 2}</b>
+                <div>
+                  <h3>
+                    {v.name[l]} <ArrowUpRight />
+                  </h3>
+                  <p>{v.desc[l]}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="wrap" id="about">
+          <div className="feature reveal">
+            <div className="monogram">
+              {photo("oman", "")}
+              {logo}
+            </div>
+            <div>
+              {label("03", t("About me", "عنّي"))}
+              <h2>
+                {t("I'm Ali", "أنا علي")}
+                <em>.</em>
+              </h2>
+              <p>
+                {t(
+                  "I’m a final-year Networking and Database Systems student at Sohar University and the founder and CEO of Khos.",
+                  "أنا طالب في السنة الأخيرة بتخصص الشبكات وقواعد البيانات في جامعة صحار، والمؤسس والرئيس التنفيذي لخوص.",
+                )}
+              </p>
+              <p>
+                {t(
+                  "I work across hardware and software, from configuring flight controllers to managing the servers that process field data.",
+                  "أعمل على الأجهزة والبرمجيات معًا، من ضبط متحكمات الطيران إلى إدارة الخوادم التي تعالج البيانات الميدانية.",
+                )}
+              </p>
+              <div className="actions">
+                {download}
+                <a href={social.LinkedIn} className="link">
+                  LinkedIn <ArrowUpRight size={17} />
+                </a>
+              </div>
+            </div>
+          </div>
+          <h3 className="sub">
+            {t("Experience & leadership", "الخبرة والقيادة")}
+          </h3>
+          <div className="grid">
+            {roles.map((r) => (
+              <article className="tile reveal" key={r[0]}>
+                <h3>{r[l]}</h3>
+                <p>{r[2 + l]}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section id="expertise" className="wrap">
+          {label("04", t("Toolkit", "الأدوات"))}
+          <h2>
+            {t("Technical expertise", "المهارات التقنية")}
+            <em>.</em>
+          </h2>
+          <div className="grid">
+            {skills.map((v, i) => {
+              const Icon = icons[i];
+              return (
+                <article className="tile reveal" key={v[0]}>
+                  <Icon />
+                  <h3>{v[l]}</h3>
+                  <p>{v[2 + l] || v[2]}</p>
+                </article>
+              );
+            })}
+          </div>
+          <h3 className="sub">
+            {t("Education & training", "التعليم والتدريب")}
+          </h3>
+          <div className="grid">
+            {[
+              [
+                t("Sohar University", "جامعة صحار"),
+                t(
+                  "BSc in Networking and Database Systems · Final year · 2022 – Present",
+                  "بكالوريوس الشبكات وقواعد البيانات · السنة الأخيرة · ٢٠٢٢ حتى الآن",
+                ),
+              ],
+              ["AWS Academy", "AWS Academy Graduate – Cloud Foundations"],
+              ["Red Hat Academy", "Red Hat System Administration I (RH124)"],
+            ].map(([name, info]) => (
+              <article className="tile" key={name}>
+                <GraduationCap />
+                <h3>{name}</h3>
+                <p>{info}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section className="wrap" id="recognition">
+          {label("05", t("Recognition", "التكريم"))}
+          <h2>
+            {t("Awards", "الجوائز")}
+            <em>.</em>
+          </h2>
+          <div className="timeline">
+            <div className="line" />
+            {awards.map((a) => (
+              <article className="award" key={a[1]}>
+                <div>
+                  <small style={{ color: a[5] === 1 ? "#e8c477" : "#d5d9e0" }}>
+                    <Trophy size={17} />
+                    {a[5] === 1
+                      ? t("1st place", "المركز الأول")
+                      : t("2nd place", "المركز الثاني")}
+                  </small>
+                  <h3>{a[1 + l]}</h3>
+                  {a[3] && <p>{a[3 + l]}</p>}
+                </div>
+                <strong>{a[0]}</strong>
+              </article>
+            ))}
+          </div>
+        </section>
+        <Repositories ar={ar} />
+      </main>
+      <footer id="contact">
+        <div className="wrap">
+          {label("06", t("Contact", "التواصل"))}
+          <h2>
+            {t("Let's build something", "لنبنِ شيئًا معًا")}
+            <em>.</em>
+          </h2>
+          <div className="actions">
+            <a className="btn primary" href={"mailto:" + email}>
+              {t("Start a conversation", "راسلني")}
+              <ArrowUpRight size={18} />
+            </a>
+            {download}
+          </div>
+          <div className="contacts">
+            <button
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(email);
+                  copy(1);
+                } catch {
+                  copy(-1);
+                }
+                setTimeout(() => copy(0), 3000);
+              }}
+            >
+              {email}
+              {copied === 1 ? <Check /> : <Copy />}
+              <span aria-live="polite">
+                {copied === 1
+                  ? t("Copied", "تم النسخ")
+                  : copied === -1
+                    ? t("Select to copy", "حدد للنسخ")
+                    : ""}
+              </span>
+            </button>
+            <a dir="ltr" href={"tel:" + phone.replaceAll(" ", "")}>
+              {phone}
+            </a>
+            {Object.entries(social).map(([name, url]) => (
+              <a key={name} href={url}>
+                {name} ↗
+              </a>
+            ))}
+          </div>
+          <div className="row end">
+            <small>
+              © {new Date().getFullYear()}{" "}
+              {t("Ali Hussein Ali Al-Ajmi", "علي حسين علي العجمي")}
+            </small>
+            <small>
+              {place} · <Clock />
+            </small>
+            <a href="#top" aria-label={t("Back to top", "إلى الأعلى")}>
+              <ArrowUp />
+            </a>
+          </div>
+        </div>
+      </footer>
+      <dialog
+        ref={dialog}
+        aria-labelledby="project-title"
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current.close();
+        }}
+      >
+        <article>
+          <button
+            aria-label={t("Close", "إغلاق")}
+            onClick={() => dialog.current?.close()}
+          >
+            <X />
+          </button>
+          {photo(p.key, p.name[l])}
+          <div>
+            <h2 id="project-title">{p.name[l]}</h2>
+            <h3>{p.desc[l]}</h3>
+            <p>{p.detail[l]}</p>
+            {tags(p)}
+            <button
+              className="link"
+              onClick={() => {
+                select((selected + 1) % projects.length);
+                dialog.current?.scrollTo(0, 0);
+              }}
+            >
+              {t("Next project", "المشروع التالي")} <ArrowRight size={18} />
+            </button>
+          </div>
+        </article>
+      </dialog>
+      <Motion />
+    </>
+  );
 }
