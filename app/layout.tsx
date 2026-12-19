@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/inter";
-import "@fontsource-variable/space-grotesk";
-import "@fontsource/jetbrains-mono/latin-500.css";
 import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
 import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
 import "./globals.css";

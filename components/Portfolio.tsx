@@ -7,7 +7,9 @@ import {
   MapPin,
   Menu,
   X,
-  Mouse,
+  Pause,
+  Play,
+  ChevronDown,
   Copy,
   Check,
   ArrowUp,
@@ -43,7 +45,7 @@ const icons = [Network, CodeXml, Cpu, Radio, Plane, Cloud];
 const logo = (
   <svg width="54" height="39" viewBox="0 0 54 36" aria-hidden="true">
     <path d="M0 34 18 1l9 17-5 9-4-9-9 16Z" fill="currentColor" />
-    <path d="M15 34 33 1l18 33H41l-8-16-9 16Z" fill="#ff394f" />
+    <path d="M15 34 33 1l18 33H41l-8-16-9 16Z" fill="#90baff" />
   </svg>
 );
 function photo(key: string, alt: string) {
@@ -84,6 +86,27 @@ export default function Portfolio() {
     [active, mark] = useState("top"),
     [selected, select] = useState(0),
     [copied, copy] = useState(0);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [paused, pause] = useState(false);
+  useEffect(() => {
+    const query = matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      let off = false;
+      try {
+        off = localStorage.getItem("motion") === "off";
+      } catch {}
+      pause(query.matches || off);
+    };
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  function flip() {
+    try {
+      localStorage.setItem("motion", paused ? "on" : "off");
+    } catch {}
+    pause(!paused);
+  }
   const dialog = useRef<HTMLDialogElement>(null),
     toggle = useRef<HTMLButtonElement>(null),
     anchor = useRef<[Element, number] | null>(null);
@@ -181,10 +204,8 @@ export default function Portfolio() {
       ))}
     </div>
   );
-  const label = (n: string, text: string) => (
-    <small className="label">
-      {n} / {text}
-    </small>
+  const label = (_n: string, text: string) => (
+    <small className="label">{text}</small>
   );
   const place = t("Muscat, Oman", "مسقط، عُمان");
   return (
@@ -237,70 +258,74 @@ export default function Portfolio() {
           </div>
         </div>
       </header>
-      <link
-        rel="preload"
-        as="image"
-        href="/media/terrain.webp"
-        media="(min-width: 761px)"
-        fetchPriority="high"
-      />
-      <link
-        rel="preload"
-        as="image"
-        href="/media/mobile.webp"
-        media="(max-width: 760px)"
-        fetchPriority="high"
-      />
+      <link rel="preload" href="/orbit.webp" as="image" fetchPriority="high" />
       <main onClick={() => open(false)}>
-        <section
-          className={s.hero}
-          id="top"
-          onPointerMove={(e) => {
-            if (e.pointerType === "mouse") {
-              e.currentTarget.style.setProperty("--x", e.clientX + "px");
-              e.currentTarget.style.setProperty("--y", e.clientY + "px");
-            }
-          }}
-        >
-          <div className={s.terrain} />
-          <div className={s.grid} />
-          <div className={s.intro}>
-            <small className={s.status}>
-              <i />
-              {t("Available for collaboration", "متاح للتعاون")}
-            </small>
-            <h1>
-              {t("ALI", "علي")}{" "}
-              <span>
-                {t("AL-AJMI", "العجمي")}
-                <em>.</em>
-              </span>
-            </h1>
-            <div className={s.role}>
-              {t("Engineer. Builder. Founder.", "مهندس. مبتكر. مؤسس.")}
+        <section className={s.hero} id="top">
+          <div className={s.stage}>
+            <div className={s.intro} key={l}>
+              <small className={s.status}>
+                <i />
+                {t("Available for collaboration", "متاح للتعاون")}
+              </small>
+              <h1>{t("Ali Al-Ajmi", "علي العجمي")}</h1>
+              <div className={s.role}>
+                {t("Engineer. Builder. Founder.", "مهندس. مبتكر. مؤسس.")}
+              </div>
+              <p>
+                {t(
+                  "Founder & CEO of Khos. Co-founder of COR.",
+                  "المؤسس والرئيس التنفيذي لخوص، والشريك المؤسس لشركة كور.",
+                )}
+                <br />
+                {t(
+                  "I build smart farming systems and interactive health technology for children in Oman.",
+                  "أطوّر في عُمان أنظمة للزراعة الذكية وتقنيات صحية تفاعلية للأطفال.",
+                )}
+              </p>
+              <div className="actions">
+                <a className="btn primary" href="#projects">
+                  {t("Explore my work", "استكشف أعمالي")}{" "}
+                  <ArrowDown size={17} />
+                </a>
+                {download}
+              </div>
             </div>
-            <p>
-              {t(
-                "Founder & CEO of Khos and co-founder of COR. I build smart farming systems and interactive health technology for children in Oman.",
-                "المؤسس والرئيس التنفيذي لخوص، والشريك المؤسس لشركة كور. أطوّر في عُمان أنظمة للزراعة الذكية وتقنيات صحية تفاعلية للأطفال.",
-              )}
-            </p>
-            <div className="actions">
-              <a className="btn primary" href="#projects">
-                {t("Explore my work", "استكشف أعمالي")} <ArrowDown size={17} />
-              </a>
-              {download}
+            <div className={s.art} aria-hidden="true">
+              <div className="orb">
+                <canvas ref={canvas} />
+              </div>
             </div>
           </div>
           <div className={s.bottom}>
             <small>
-              <MapPin />
+              <MapPin size={16} />
               {place}
             </small>
-            <a href="#stats">
-              <Mouse />
-              {t("Scroll to explore", "مرّر للاستكشاف")}
+            <a
+              href="#stats"
+              aria-label={t("Scroll to explore", "مرّر للاستكشاف")}
+            >
+              <ChevronDown size={22} />
             </a>
+            <button
+              onClick={flip}
+              aria-label={
+                paused
+                  ? t("Play animations", "تشغيل الحركة")
+                  : t("Pause animations", "إيقاف الحركة")
+              }
+              title={
+                paused
+                  ? t("Play animations", "تشغيل الحركة")
+                  : t("Pause animations", "إيقاف الحركة")
+              }
+            >
+              {paused ? (
+                <Play size={15} fill="currentColor" />
+              ) : (
+                <Pause size={15} fill="currentColor" />
+              )}
+            </button>
           </div>
         </section>
         <section id="stats" className="wrap stats">
@@ -341,7 +366,7 @@ export default function Portfolio() {
             </div>
             <button className="cover" onClick={() => show(0)}>
               {photo("khos", k.name[l])}
-              <b>01 / KHOS</b>
+              <b>Khos</b>
             </button>
           </div>
           <article className="grant reveal funding">
@@ -446,7 +471,7 @@ export default function Portfolio() {
                 onClick={() => show(i + 1)}
               >
                 {photo(v.key, v.name[l])}
-                <b>0{i + 2}</b>
+                <b>{v.tags[0]}</b>
                 <div>
                   <h3>
                     {v.name[l]} <ArrowUpRight />
@@ -465,104 +490,106 @@ export default function Portfolio() {
             ))}
           </div>
         </section>
-        <section className="wrap" id="about">
-          <div className="feature reveal">
-            <div className="monogram">
-              {photo("oman", "")}
-              {logo}
-            </div>
-            <div>
-              {label("03", t("About me", "عنّي"))}
-              <h2>
-                {t("I'm Ali", "أنا علي")}
-                <em>.</em>
-              </h2>
-              <p>
-                {t(
-                  "I’m a final-year Networking and Database Systems student at Sohar University. I founded Khos, where I serve as CEO, and co-founded COR.",
-                  "أنا طالب في السنة الأخيرة بتخصص الشبكات وأنظمة قواعد البيانات في جامعة صحار. أسست خوص وأتولى رئاستها التنفيذية، وشاركت في تأسيس شركة كور.",
-                )}
-              </p>
-              <p>
-                {t(
-                  "I work across hardware and software, from configuring flight controllers to managing the servers that process field data.",
-                  "أعمل على الأجهزة والبرمجيات معًا، من ضبط متحكمات الطيران إلى إدارة الخوادم التي تعالج البيانات الميدانية.",
-                )}
-              </p>
-              <div className="actions">
-                {download}
-                <a href={social.LinkedIn} className="link">
-                  LinkedIn <ArrowUpRight size={17} />
-                </a>
+        <div className="paper">
+          <section className="wrap" id="about">
+            <div className="feature reveal">
+              <div className="monogram">
+                {photo("oman", "")}
+                {logo}
+              </div>
+              <div>
+                {label("03", t("About me", "عنّي"))}
+                <h2>
+                  {t("I'm Ali", "أنا علي")}
+                  <em>.</em>
+                </h2>
+                <p>
+                  {t(
+                    "I’m a final-year Networking and Database Systems student at Sohar University. I founded Khos, where I serve as CEO, and co-founded COR.",
+                    "أنا طالب في السنة الأخيرة بتخصص الشبكات وأنظمة قواعد البيانات في جامعة صحار. أسست خوص وأتولى رئاستها التنفيذية، وشاركت في تأسيس شركة كور.",
+                  )}
+                </p>
+                <p>
+                  {t(
+                    "I work across hardware and software, from configuring flight controllers to managing the servers that process field data.",
+                    "أعمل على الأجهزة والبرمجيات معًا، من ضبط متحكمات الطيران إلى إدارة الخوادم التي تعالج البيانات الميدانية.",
+                  )}
+                </p>
+                <div className="actions">
+                  {download}
+                  <a href={social.LinkedIn} className="link">
+                    LinkedIn <ArrowUpRight size={17} />
+                  </a>
+                </div>
               </div>
             </div>
-          </div>
-          <h3 className="sub">
-            {t("Experience & leadership", "الخبرة والقيادة")}
-          </h3>
-          <div className="grid">
-            {roles.map((r) => (
-              <article className="tile reveal" key={r[0]}>
-                <h3>{r[l]}</h3>
-                <p>{r[2 + l]}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section id="expertise" className="wrap">
-          {label("04", t("Toolkit", "الأدوات"))}
-          <h2>
-            {t("Technical expertise", "المهارات التقنية")}
-            <em>.</em>
-          </h2>
-          <div className="grid">
-            {skills.map((v, i) => {
-              const Icon = icons[i];
-              return (
-                <article className="tile reveal" key={v[0]}>
-                  <Icon />
-                  <h3>{v[l]}</h3>
-                  <p>{v[2 + l] || v[2]}</p>
+            <h3 className="sub">
+              {t("Experience & leadership", "الخبرة والقيادة")}
+            </h3>
+            <div className="grid">
+              {roles.map((r) => (
+                <article className="tile reveal" key={r[0]}>
+                  <h3>{r[l]}</h3>
+                  <p>{r[2 + l]}</p>
                 </article>
-              );
-            })}
-          </div>
-          <h3 className="sub">
-            {t("Education & training", "التعليم والتدريب")}
-          </h3>
-          <div className="grid">
-            {[
-              [
-                t("Sohar University", "جامعة صحار"),
-                t(
-                  "BSc in Networking and Database Systems · Final year · 2022 – Present",
-                  "بكالوريوس الشبكات وقواعد البيانات · السنة الأخيرة · ٢٠٢٢ حتى الآن",
-                ),
-              ],
-              ["AWS Academy", "AWS Academy Graduate – Cloud Foundations"],
-              [
-                "Red Hat Academy",
-                t(
-                  "Red Hat System Administration I (RH124) · August 2025",
-                  "Red Hat System Administration I (RH124) · أغسطس ٢٠٢٥",
-                ),
-              ],
-              [
-                "Cisco Networking Academy",
-                t(
-                  "Internet of Things, cybersecurity and network simulation",
-                  "إنترنت الأشياء والأمن السيبراني ومحاكاة الشبكات",
-                ),
-              ],
-            ].map(([name, info]) => (
-              <article className="tile" key={name}>
-                <GraduationCap />
-                <h3>{name}</h3>
-                <p>{info}</p>
-              </article>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+          <section id="expertise" className="wrap">
+            {label("04", t("Toolkit", "الأدوات"))}
+            <h2>
+              {t("Technical expertise", "المهارات التقنية")}
+              <em>.</em>
+            </h2>
+            <div className="grid">
+              {skills.map((v, i) => {
+                const Icon = icons[i];
+                return (
+                  <article className="tile reveal" key={v[0]}>
+                    <Icon />
+                    <h3>{v[l]}</h3>
+                    <p>{v[2 + l] || v[2]}</p>
+                  </article>
+                );
+              })}
+            </div>
+            <h3 className="sub">
+              {t("Education & training", "التعليم والتدريب")}
+            </h3>
+            <div className="grid">
+              {[
+                [
+                  t("Sohar University", "جامعة صحار"),
+                  t(
+                    "BSc in Networking and Database Systems · Final year · 2022 – Present",
+                    "بكالوريوس الشبكات وقواعد البيانات · السنة الأخيرة · ٢٠٢٢ حتى الآن",
+                  ),
+                ],
+                ["AWS Academy", "AWS Academy Graduate – Cloud Foundations"],
+                [
+                  "Red Hat Academy",
+                  t(
+                    "Red Hat System Administration I (RH124) · August 2025",
+                    "Red Hat System Administration I (RH124) · أغسطس ٢٠٢٥",
+                  ),
+                ],
+                [
+                  "Cisco Networking Academy",
+                  t(
+                    "Internet of Things, cybersecurity and network simulation",
+                    "إنترنت الأشياء والأمن السيبراني ومحاكاة الشبكات",
+                  ),
+                ],
+              ].map(([name, info]) => (
+                <article className="tile" key={name}>
+                  <GraduationCap />
+                  <h3>{name}</h3>
+                  <p>{info}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        </div>
         <section className="wrap" id="recognition">
           {label("05", t("Recognition", "التكريم"))}
           <h2>
@@ -712,7 +739,9 @@ export default function Portfolio() {
           >
             <X />
           </button>
-          {photo(p.key, p.name[l])}
+          <div className="dialogArt" key={p.key}>
+            {photo(p.key, p.name[l])}
+          </div>
           <div>
             <h2 id="project-title">{p.name[l]}</h2>
             <h3>{p.desc[l]}</h3>
@@ -730,7 +759,7 @@ export default function Portfolio() {
           </div>
         </article>
       </dialog>
-      <Motion />
+      <Motion canvas={canvas} paused={paused} ar={ar} />
     </>
   );
 }
