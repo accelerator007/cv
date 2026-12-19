@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import {
+  Play,
   ArrowUpRight,
   ArrowDown,
   Download,
@@ -187,6 +188,13 @@ export default function Portfolio() {
               </a>
             ))}
             <i className="cursor" />
+            <a
+              className="mobileMedia"
+              href="#media"
+              onClick={() => open(false)}
+            >
+              {t("TV interview", "المقابلة التلفزيونية")}
+            </a>
           </nav>
           <div className="controls">
             <Commands ar={ar} change={change} hide={() => open(false)} />
@@ -344,12 +352,10 @@ export default function Portfolio() {
             <div className="feature reveal">
               <div className="monogram">
                 {photo("oman", "")}
-                <img
-                  className="signature"
-                  src="/models/aa.webp"
-                  alt="AA"
-                  loading="lazy"
-                />
+                <div className="location">
+                  <MapPin size={19} />
+                  {place}
+                </div>
               </div>
               <div>
                 {label("03", t("About me", "عنّي"))}
@@ -359,14 +365,14 @@ export default function Portfolio() {
                 </h2>
                 <p>
                   {t(
-                    "I build technology for the world outside the screen. I’m a final-year Networking and Database Systems student at Sohar University. I founded Khos, where I serve as CEO, and co-founded COR.",
-                    "أبني تقنيات تخدم الناس خارج حدود الشاشة. أنا طالب في السنة الأخيرة بتخصص الشبكات وأنظمة قواعد البيانات في جامعة صحار. أسست خوص وأتولى رئاستها التنفيذية، وشاركت في تأسيس شركة كور.",
+                    "I work on two very different questions in Oman. How can a grower spot a weevil before a palm shows damage? How can a child feel at ease taking a health measurement?",
+                    "أشتغل في عُمان على سؤالين مختلفين. كيف ننبّه المزارع قبل أن يظهر ضرر السوسة على النخلة؟ وكيف نجعل الطفل أكثر ارتياحًا أثناء الفحص؟",
                   )}
                 </p>
                 <p>
                   {t(
-                    "I work across hardware and software, from configuring flight controllers to managing the servers that process field data.",
-                    "أعمل على الأجهزة والبرمجيات معًا، من ضبط متحكمات الطيران إلى إدارة الخوادم التي تعالج البيانات الميدانية.",
+                    "Those questions guide my work at Khos and COR. I’m also in my final year studying Networking and Database Systems at Sohar University.",
+                    "هذان السؤالان يوجّهان عملي في خوص وكور. وأنا حاليًا في السنة الأخيرة بتخصص الشبكات وأنظمة قواعد البيانات في جامعة صحار.",
                   )}
                 </p>
                 <div className="actions">
@@ -411,8 +417,8 @@ export default function Portfolio() {
                     <summary>
                       <Icon />
                       <h3>{v[l]}</h3>
-                      <p>{v[2 + l] || v[2]}</p>
                     </summary>
+                    <p>{v[2 + l] || v[2]}</p>
                     {[
                       ["biometric"],
                       ["assistant", "potron"],
@@ -582,6 +588,16 @@ export default function Portfolio() {
                   "استضافني برنامج «قهوة الصباح» لشرح آلية عمل مصائد خوص الذكية لحماية النخيل من السوسة الحمراء.",
                 )}
               </p>
+              <a
+                className="btn interview"
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://www.instagram.com/reel/De8jH9rMv4_/"
+              >
+                <Play size={16} fill="currentColor" />
+                {t("Watch on Instagram", "شاهد المقابلة على إنستغرام")}
+                <ArrowUpRight size={16} />
+              </a>
             </article>
             <article className="tile">
               <div className="instruments">

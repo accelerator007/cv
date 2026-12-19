@@ -45,9 +45,11 @@ if(hero>.5){
  c+=mix(vec3(.38,.26,.86),vec3(.31,.77,1.),.5+.5*r.x)*f*.54;
  c+=detail*(vec3(.61,.86,1.)*(.32*band(v-.3,.021)+.24*band(v+.79,.012))+.013*sin(P.y*640.));
  c+=vec3(.51,.7,1.)*band(P.x+P.y*.4+4.-t*6.,.48);
+ c+=detail*vec3(.22,.32,.51)*band(v-.58*sin(.62*t),.045);
  c=mix(c,vec3(.77,.86,1.),.18*focus);
 }
-c+=vec3(.14,.52,.36)*focus*(1.-hero);
+c+=vec3(.14,.52,.36)*focus*(1.-hero)*(.87+.13*cos(t*4.));
+if(hero<.5) c+=vec3(.09,.14,.19)*band(y-.48,.09)*detail;
 gl_FragColor=vec4(c,1.-.12*blue*hero);
 }`;
 export async function loadModel(key: string) {
@@ -98,7 +100,13 @@ export async function loadModel(key: string) {
     });
   });
   old.forEach((m) => m.dispose());
-  return { holder, meshes, clock, detail };
+  const sensors =
+    key === "cor"
+      ? ["height", "scale", "thermal", "pulse", "pad"].map((name) =>
+          holder.getObjectByName(name),
+        )
+      : [];
+  return { holder, meshes, clock, detail, sensors };
 }
 type Model = Awaited<ReturnType<typeof loadModel>>;
 export function pose(
@@ -120,7 +128,7 @@ export function pose(
     holder.rotation.set(
       -0.12 + 0.09 * Math.cos(t * 0.89) + y * 0.24,
       -0.29 + 0.16 * Math.sin(t * 0.83) + x * 0.4 + s * 0.4,
-      0.028 * Math.sin(t * 0.72),
+      0.036 * Math.sin(t * 0.72) + x * 0.065,
     );
   if (key === "drone") {
     holder.rotation.set(
@@ -161,6 +169,12 @@ export function pose(
       (m.material as ShaderMaterial).uniforms.focus.value = +(id === index);
     }
     if (key === "cor") {
+      if (/^(blink|ear|face|mask|smile)/.test(m.name)) {
+        m.position.x = q.x + 0.052 * Math.sin(t * 0.93) + 0.045 * (index - 2);
+        m.position.y = q.y + 0.035 * Math.sin(t * 1.7);
+      }
+      if (m.name.startsWith("smile"))
+        m.position.y += 0.07 * Math.abs(q.x) * Math.sin(t * 2.3);
       if (m.name.startsWith("blink"))
         m.scale.y = 1 - 0.88 * Math.pow(Math.max(0, Math.cos(t * 2)), 90);
       if (m.name.startsWith("voice"))
@@ -210,6 +224,10 @@ export function start() {
   const hosts = Array.from(
     document.querySelectorAll<HTMLElement>("[data-model]"),
   );
+  const lines = Array.from(
+    document.querySelectorAll<SVGLineElement>("#cor .leaders line"),
+  );
+  const point = new Vector3();
   const visible = new Map<HTMLElement, number>();
   const small = matchMedia("(max-width:760px)");
   let tier = small.matches ? 1 : 2,
@@ -227,6 +245,17 @@ export function start() {
     lost = false,
     disposed = false;
   let target = 16.67;
+  let modalOpen = false;
+  const dialogs = new MutationObserver(() => {
+    modalOpen = Boolean(document.querySelector("dialog[open]"));
+    last = 0;
+    wake();
+  });
+  document
+    .querySelectorAll("dialog")
+    .forEach((d) =>
+      dialogs.observe(d, { attributes: true, attributeFilter: ["open"] }),
+    );
   const resize = new ResizeObserver(() => {
     w = active?.clientWidth || 0;
   });
@@ -245,6 +274,16 @@ export function start() {
         .catch(() => {});
     }
   }
+  const endpoints = lines.map((line) => [
+    line.getAttribute("x2")!,
+    line.getAttribute("y2")!,
+  ]);
+  function resetPins() {
+    lines.forEach((line, i) => {
+      line.setAttribute("x2", endpoints[i][0]);
+      line.setAttribute("y2", endpoints[i][1]);
+    });
+  }
   function assign() {
     const next = [...visible]
       .filter(([el]) => el.dataset.visible !== "false")
@@ -255,6 +294,7 @@ export function start() {
     }
     resize.disconnect();
     canvas.remove();
+    resetPins();
     active = next;
     last = slow = fast = clock = 0;
     if (next) {
@@ -268,6 +308,7 @@ export function start() {
     if (
       !frame &&
       !document.hidden &&
+      !modalOpen &&
       !lost &&
       !disposed &&
       active &&
@@ -277,7 +318,7 @@ export function start() {
   }
   function loop(now: number) {
     frame = 0;
-    if (!active || lost || disposed || document.hidden) return;
+    if (!active || lost || disposed || document.hidden || modalOpen) return;
     const key = active.dataset.model!,
       model = loaded.get(key);
     if (!model) return;
@@ -303,6 +344,7 @@ export function start() {
     }
     if (!tier) {
       canvas.remove();
+      resetPins();
       last = 0;
       fast = 0;
       return;
@@ -327,6 +369,24 @@ export function start() {
       tier,
     );
     draw(model);
+    if (key === "cor") {
+      // Track actual sensor meshes in the orthographic camera's six-unit view.
+      model.sensors.forEach((node, i) => {
+        if (!node || !lines[i]) return;
+        node.getWorldPosition(point);
+        lines[i].setAttribute("x2", ((0.5 + point.x / 6) * 100).toFixed(2));
+        lines[i].setAttribute("y2", ((0.5 - point.y / 6) * 100).toFixed(2));
+      });
+    }
+    if (key === "aa" && !small.matches) {
+      const light = active.parentElement!;
+      const mx = (x * 19).toFixed(1) + "%",
+        my = (y * 19).toFixed(1) + "%";
+      if (light.style.getPropertyValue("--mx") !== mx)
+        light.style.setProperty("--mx", mx);
+      if (light.style.getPropertyValue("--my") !== my)
+        light.style.setProperty("--my", my);
+    }
     if (canvas.parentElement !== active) {
       active.append(canvas);
       canvas.dataset.active = "";
@@ -377,6 +437,7 @@ export function start() {
     e.preventDefault();
     lost = true;
     canvas.remove();
+    resetPins();
   };
   const restore = () => {
     lost = false;
@@ -405,6 +466,7 @@ export function start() {
     clearInterval(retry);
     cancelAnimationFrame(frame);
     changes.disconnect();
+    dialogs.disconnect();
     obs.disconnect();
     pre.disconnect();
     resize.disconnect();
@@ -413,6 +475,7 @@ export function start() {
     canvas.removeEventListener("webglcontextlost", loss);
     canvas.removeEventListener("webglcontextrestored", restore);
     canvas.remove();
+    resetPins();
     loaded.forEach(free);
     renderer.dispose();
   };
