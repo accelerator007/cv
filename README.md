@@ -11,4 +11,4 @@ Bilingual Next.js portfolio exported to static files for Cloudflare Workers. Use
 
 
 ## Motion
-The WebGL 2 hero is rendered by components/sculpture.ts. Its static preview public/orbit.webp also supplies the share image. The lower hero control toggles motion and saves the setting locally. Reduced-motion mode starts with the static preview. CSS handles highlights and the pulse trace, and GSAP coordinates scroll effects in components/Motion.tsx.
+The WebGL 2 hero is rendered by components/sculpture.ts. Its static preview public/orbit.webp also supplies the share image. The page follows the device’s reduced-motion preference and displays the static preview when motion is reduced. CSS handles highlights and the pulse trace, and GSAP coordinates scroll effects in components/Motion.tsx.

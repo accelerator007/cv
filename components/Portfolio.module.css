@@ -121,8 +121,7 @@
   gap: 7px;
   font-size: 14px;
 }
-.bottom a,
-.bottom button {
+.bottom a {
   display: grid;
   place-items: center;
   width: 44px;
@@ -131,15 +130,6 @@
 }
 .bottom a svg {
   animation: bob 2.1s infinite;
-}
-.bottom button {
-  justify-self: end;
-  background: #ffffff12;
-  color: white;
-  border: 1px solid #ffffff18;
-}
-.bottom button:hover {
-  background: #ffffff30;
 }
 @keyframes shine {
   to {

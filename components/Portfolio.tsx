@@ -7,8 +7,6 @@ import {
   MapPin,
   Menu,
   X,
-  Pause,
-  Play,
   ChevronDown,
   Copy,
   Check,
@@ -90,23 +88,11 @@ export default function Portfolio() {
   const [paused, pause] = useState(false);
   useEffect(() => {
     const query = matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => {
-      let off = false;
-      try {
-        off = localStorage.getItem("motion") === "off";
-      } catch {}
-      pause(query.matches || off);
-    };
+    const sync = () => pause(query.matches);
     sync();
     query.addEventListener("change", sync);
     return () => query.removeEventListener("change", sync);
   }, []);
-  function flip() {
-    try {
-      localStorage.setItem("motion", paused ? "on" : "off");
-    } catch {}
-    pause(!paused);
-  }
   const dialog = useRef<HTMLDialogElement>(null),
     toggle = useRef<HTMLButtonElement>(null),
     anchor = useRef<[Element, number] | null>(null);
@@ -307,25 +293,6 @@ export default function Portfolio() {
             >
               <ChevronDown size={22} />
             </a>
-            <button
-              onClick={flip}
-              aria-label={
-                paused
-                  ? t("Play animations", "تشغيل الحركة")
-                  : t("Pause animations", "إيقاف الحركة")
-              }
-              title={
-                paused
-                  ? t("Play animations", "تشغيل الحركة")
-                  : t("Pause animations", "إيقاف الحركة")
-              }
-            >
-              {paused ? (
-                <Play size={15} fill="currentColor" />
-              ) : (
-                <Pause size={15} fill="currentColor" />
-              )}
-            </button>
           </div>
         </section>
         <section id="stats" className="wrap stats">
