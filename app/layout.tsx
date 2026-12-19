@@ -6,9 +6,9 @@ import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
 import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
 import "./globals.css";
 import { social } from "@/data/content";
-const title = "Ali Al-Ajmi | Founder & CEO of Khos — Systems Engineer";
+const title = "Ali Al-Ajmi | Founder & CEO of Khos · Co-founder of COR";
 const description =
-  "Ali Al-Ajmi develops autonomous drones, AI and connected agricultural systems in Oman. Explore his engineering projects, research and awards.";
+  "Explore Ali Al-Ajmi’s work in Oman, from the COR health kiosk to smart palm weevil traps, autonomous drones and edge AI.";
 export const metadata: Metadata = {
   metadataBase: new URL("https://alialajmi.uk"),
   title,
@@ -39,8 +39,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               "@type": "Person",
               name: "Ali Hussein Ali Al-Ajmi",
               url: "https://alialajmi.uk",
-              jobTitle: "Founder & CEO",
-              worksFor: { "@type": "Organization", name: "Khos" },
+              jobTitle: ["Founder & CEO of Khos", "Co-founder of COR"],
+              worksFor: [
+                { "@type": "Organization", name: "Khos" },
+                { "@type": "Organization", name: "COR" },
+              ],
+              affiliation: {
+                "@type": "CollegeOrUniversity",
+                name: "Sohar University",
+              },
               sameAs: Object.values(social),
             }),
           }}

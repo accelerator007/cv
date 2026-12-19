@@ -33,6 +33,8 @@ import {
   skills,
   awards,
   grant,
+  additionalWork,
+  paper,
 } from "@/data/content";
 import Repositories from "./Repositories";
 import Motion from "./Motion";
@@ -131,15 +133,15 @@ export default function Portfolio() {
     root.dir = ar ? "rtl" : "ltr";
     root.lang = ar ? "ar" : "en";
     document.title = ar
-      ? "علي العجمي | مؤسس خوص ورئيسها التنفيذي — مهندس أنظمة"
-      : "Ali Al-Ajmi | Founder & CEO of Khos — Systems Engineer";
+      ? "علي العجمي | مؤسس خوص ورئيسها التنفيذي وشريك مؤسس في كور"
+      : "Ali Al-Ajmi | Founder & CEO of Khos · Co-founder of COR";
     document
       .querySelector('meta[name="description"]')
       ?.setAttribute(
         "content",
         ar
           ? "مشاريع علي العجمي في الطائرات المسيّرة والذكاء الاصطناعي والزراعة في سلطنة عُمان وإنجازاته البحثية."
-          : "Ali Al-Ajmi develops autonomous drones, AI and connected agricultural systems in Oman. Explore his engineering projects, research and awards.",
+          : "Explore Ali Al-Ajmi’s work in Oman, from the COR health kiosk to smart palm weevil traps, autonomous drones and edge AI.",
       );
     if (anchor.current) {
       const [el, y] = anchor.current;
@@ -279,8 +281,8 @@ export default function Portfolio() {
             </div>
             <p>
               {t(
-                "Founder & CEO of Khos. I build autonomous drones and AI systems for agriculture and logistics in Oman.",
-                "مؤسس خوص ورئيسها التنفيذي. أطوّر طائرات مسيّرة وأنظمة ذكية للزراعة والخدمات اللوجستية في عُمان.",
+                "Founder & CEO of Khos and co-founder of COR. I build smart farming systems and interactive health technology for children in Oman.",
+                "المؤسس والرئيس التنفيذي لخوص، والشريك المؤسس لشركة كور. أطوّر في عُمان أنظمة للزراعة الذكية وتقنيات صحية تفاعلية للأطفال.",
               )}
             </p>
             <div className="actions">
@@ -303,13 +305,13 @@ export default function Portfolio() {
         </section>
         <section id="stats" className="wrap stats">
           {[
-            [5, "+", t("Deployed projects", "مشاريع منفّذة")],
+            [awards.length, "", t("Competition awards", "جوائز في المسابقات")],
             [
               awards.filter((a) => a[5] === 1).length,
               "×",
               t("First place", "المركز الأول"),
             ],
-            [1, "×", t("Second place", "المركز الثاني")],
+            [10000, " OMR", t("Upgrade funding", "تمويل أبجريد")],
             [grant, " OMR", t("Research grant", "منحة بحثية")],
           ].map(([n, suffix, title]) => (
             <div key={title}>
@@ -342,6 +344,23 @@ export default function Portfolio() {
               <b>01 / KHOS</b>
             </button>
           </div>
+          <article className="grant reveal funding">
+            <div>
+              <small>{t("Upgrade · Khos", "أبجريد · خوص")}</small>
+              <strong dir="ltr">
+                <span data-count="10000">10,000</span> <em>OMR</em>
+              </strong>
+            </div>
+            <div>
+              <h3>{t("Funding and incubation", "تمويل واحتضان")}</h3>
+              <p>
+                {t(
+                  "Khos received funding and incubation through the Research and Innovation Authority’s Upgrade programme.",
+                  "حصل مشروع خوص على تمويل بقيمة ١٠٬٠٠٠ ريال عُماني واحتضان ضمن برنامج «أبجريد» من هيئة البحث العلمي والابتكار.",
+                )}
+              </p>
+            </div>
+          </article>
           <article className="grant reveal" id="research">
             <div>
               <small>
@@ -353,16 +372,16 @@ export default function Portfolio() {
               </strong>
             </div>
             <div>
-              <h3>
-                {t(
-                  "AI and IoT for red palm weevil detection",
-                  "كشف سوسة النخيل الحمراء بالذكاء الاصطناعي وإنترنت الأشياء",
-                )}
+              <small>
+                {t("Research paper · April 2026", "ورقة بحثية · أبريل ٢٠٢٦")}
+              </small>
+              <h3 lang="en" dir="ltr">
+                {paper}
               </h3>
               <p>
                 {t(
-                  "Research funding and technical support from Oman’s Ministry of Higher Education, Research and Innovation.",
-                  "تمويل بحثي ودعم تقني من وزارة التعليم العالي والبحث العلمي والابتكار بقيمة ١٬٥٠٠ ريال عُماني.",
+                  "I authored this paper on detecting and controlling red palm weevils with AI and IoT, with support from the Research and Innovation Authority.",
+                  "ألّفت هذه الورقة عن الكشف المبكر عن سوسة النخيل الحمراء ومكافحتها باستخدام الذكاء الاصطناعي وإنترنت الأشياء، بدعم من هيئة البحث العلمي والابتكار.",
                 )}
               </p>
             </div>
@@ -372,6 +391,53 @@ export default function Portfolio() {
             {t("Selected projects", "مشاريع مختارة")}
             <em>.</em>
           </h2>
+          <article id="cor" className="cor reveal">
+            <div>
+              <small className="label">
+                {t(
+                  "Health technology · Ages 3–13",
+                  "التقنية الصحية · من ٣ إلى ١٣ سنة",
+                )}
+              </small>
+              <h3>
+                {t("COR", "كور")}
+                <em>.</em>
+              </h3>
+              <p>
+                {t(
+                  "I co-founded COR to build an interactive health kiosk for children. An AI agent and a 3D character guide each child through a series of measurements.",
+                  "شاركت في تأسيس شركة كور لتطوير كشك صحي للأطفال. يرشد وكيل ذكاء اصطناعي وشخصية تفاعلية ثلاثية الأبعاد الطفل خلال خطوات القياس.",
+                )}
+              </p>
+              <details>
+                <summary>
+                  {t("Sensors and hardware", "المستشعرات والأجهزة")}
+                </summary>
+                <p>
+                  {t(
+                    "Height (HC-SR04), weight (HX711), temperature (MLX90614), blood oxygen and pulse (MAX30102), and touch ECG. The kiosk uses ESP32, Arduino and Raspberry Pi 5.",
+                    "الطول (HC-SR04)، والوزن (HX711)، والحرارة (MLX90614)، وأكسجين الدم والنبض (MAX30102)، وتخطيط القلب باللمس. يعتمد الكشك على ESP32 وArduino وRaspberry Pi 5.",
+                  )}
+                </p>
+              </details>
+            </div>
+            <svg
+              viewBox="0 0 400 200"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+            >
+              {[50, 72, 94].map((r) => (
+                <circle key={r} cx="200" cy="100" r={r} opacity=".28" />
+              ))}
+              <path
+                strokeWidth="3"
+                strokeLinejoin="round"
+                d="M0 108H82Q97 108 108 91T131 108H159L174 134L194 35L214 172L232 108H259Q277 67 297 108H400"
+              />
+              <circle cx="297" cy="108" r="6" fill="white" />
+            </svg>
+          </article>
           <div className="projects">
             {projects.slice(1).map((v, i) => (
               <button
@@ -390,6 +456,14 @@ export default function Portfolio() {
               </button>
             ))}
           </div>
+          <div className="moreWork">
+            {additionalWork.map((v) => (
+              <details key={v[0]}>
+                <summary>{v[l]}</summary>
+                <p>{v[l + 2]}</p>
+              </details>
+            ))}
+          </div>
         </section>
         <section className="wrap" id="about">
           <div className="feature reveal">
@@ -405,8 +479,8 @@ export default function Portfolio() {
               </h2>
               <p>
                 {t(
-                  "I’m a final-year Networking and Database Systems student at Sohar University and the founder and CEO of Khos.",
-                  "أنا طالب في السنة الأخيرة بتخصص الشبكات وقواعد البيانات في جامعة صحار، والمؤسس والرئيس التنفيذي لخوص.",
+                  "I’m a final-year Networking and Database Systems student at Sohar University. I founded Khos, where I serve as CEO, and co-founded COR.",
+                  "أنا طالب في السنة الأخيرة بتخصص الشبكات وأنظمة قواعد البيانات في جامعة صحار. أسست خوص وأتولى رئاستها التنفيذية، وشاركت في تأسيس شركة كور.",
                 )}
               </p>
               <p>
@@ -466,7 +540,20 @@ export default function Portfolio() {
                 ),
               ],
               ["AWS Academy", "AWS Academy Graduate – Cloud Foundations"],
-              ["Red Hat Academy", "Red Hat System Administration I (RH124)"],
+              [
+                "Red Hat Academy",
+                t(
+                  "Red Hat System Administration I (RH124) · August 2025",
+                  "Red Hat System Administration I (RH124) · أغسطس ٢٠٢٥",
+                ),
+              ],
+              [
+                "Cisco Networking Academy",
+                t(
+                  "Internet of Things, cybersecurity and network simulation",
+                  "إنترنت الأشياء والأمن السيبراني ومحاكاة الشبكات",
+                ),
+              ],
             ].map(([name, info]) => (
               <article className="tile" key={name}>
                 <GraduationCap />
@@ -487,11 +574,22 @@ export default function Portfolio() {
             {awards.map((a) => (
               <article className="award" key={a[1]}>
                 <div>
-                  <small style={{ color: a[5] === 1 ? "#e8c477" : "#d5d9e0" }}>
+                  <small
+                    style={{
+                      color:
+                        a[5] === 1
+                          ? "#e8c477"
+                          : a[5] === 3
+                            ? "#eba47a"
+                            : "#d5d9e0",
+                    }}
+                  >
                     <Trophy size={17} />
                     {a[5] === 1
                       ? t("1st place", "المركز الأول")
-                      : t("2nd place", "المركز الثاني")}
+                      : a[5] === 2
+                        ? t("2nd place", "المركز الثاني")
+                        : t("3rd place", "المركز الثالث")}
                   </small>
                   <h3>{a[1 + l]}</h3>
                   {a[3] && <p>{a[3 + l]}</p>}
@@ -499,6 +597,44 @@ export default function Portfolio() {
                 <strong>{a[0]}</strong>
               </article>
             ))}
+          </div>
+        </section>
+        <section className="wrap">
+          <h2>
+            {t("Media & workshops", "الإعلام والورش")}
+            <em>.</em>
+          </h2>
+          <div className="outreach">
+            <article className="tile">
+              <small>
+                {t(
+                  "Oman TV · October 2026",
+                  "تلفزيون سلطنة عُمان · أكتوبر ٢٠٢٦",
+                )}
+              </small>
+              <h3>{t("Qahwat Al Sabah", "قهوة الصباح")}</h3>
+              <p>
+                {t(
+                  "I joined the morning programme to explain how Khos uses smart traps to protect date palms from red palm weevils.",
+                  "استضافني برنامج «قهوة الصباح» لشرح آلية عمل مصائد خوص الذكية لحماية النخيل من السوسة الحمراء.",
+                )}
+              </p>
+            </article>
+            <article className="tile">
+              <small>{t("Hands-on workshops", "ورش تطبيقية")}</small>
+              <h3>
+                {t(
+                  "From sensors to drones",
+                  "من المستشعرات إلى الطائرات المسيّرة",
+                )}
+              </h3>
+              <p>
+                {t(
+                  "I organise and lead workshops on IoT, graduation projects and integrating AI into drones.",
+                  "أنظّم وأقدّم ورشًا تطبيقية في إنترنت الأشياء ومشاريع التخرج ودمج الذكاء الاصطناعي بالطائرات المسيّرة.",
+                )}
+              </p>
+            </article>
           </div>
         </section>
         <Repositories ar={ar} />
