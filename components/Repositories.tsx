@@ -11,9 +11,22 @@ type Repo = {
   updated_at: string;
   stargazers_count: number;
 };
-const picks = ["cv", "security-dashboard", "Reid", "web-B", "coffee", "oxia"];
-const exclude = ["----", "ay", "E_MC2", "AI"];
-const cache = "ali.repos.v2";
+const descriptions: Record<string, string[]> = {
+  cv: [
+    "My bilingual engineering portfolio, built with Next.js and interactive 3D models.",
+    "موقعي الهندسي باللغتين، طوّرته باستخدام Next.js ومجسّمات تفاعلية.",
+  ],
+  "web-B": [
+    "A portal for government land investment and rental requests in Al Suwaiq.",
+    "بوابة لطلبات استثمار واستئجار المواقع الحكومية في السويق.",
+  ],
+  coffee: [
+    "Café subscriptions using Next.js, Supabase and QR or NFC check-ins.",
+    "نظام اشتراكات للمقاهي باستخدام Next.js وSupabase وتسجيل الزيارات عبر QR أو NFC.",
+  ],
+};
+const picks = Object.keys(descriptions),
+  cache = "ali.repos.v3";
 export default function Repositories({ ar }: { ar: boolean }) {
   const section = useRef<HTMLElement>(null);
   const [list, set] = useState<Repo[] | null>(null);
@@ -42,15 +55,9 @@ export default function Repositories({ ar }: { ar: boolean }) {
         const rank = (r: Repo) =>
           picks.includes(r.name) ? picks.indexOf(r.name) : 100;
         const items = data
-          .filter(
-            (x) =>
-              !x.fork &&
-              !x.archived &&
-              !exclude.includes(x.name) &&
-              (rank(x) < 100 || x.description),
-          )
+          .filter((x) => !x.fork && !x.archived && rank(x) < 100)
           .sort((a, b) => rank(a) - rank(b))
-          .slice(0, 6);
+          .slice(0, 3);
         set(items);
         try {
           localStorage.setItem(
@@ -97,7 +104,7 @@ export default function Repositories({ ar }: { ar: boolean }) {
             <h3 dir="ltr">
               {r.name} <ArrowUpRight size={18} />
             </h3>
-            {r.description && <p dir="auto">{r.description}</p>}
+            <p>{descriptions[r.name]?.[+ar]}</p>
             <small dir="ltr">
               {r.language && r.language + " ·"} <Star size={12} />{" "}
               {r.stargazers_count} ·{" "}

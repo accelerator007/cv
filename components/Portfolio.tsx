@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import {
   ArrowUpRight,
   ArrowDown,
@@ -20,7 +20,6 @@ import {
   Trophy,
   GraduationCap,
   FlaskConical,
-  ArrowRight,
 } from "lucide-react";
 import {
   email,
@@ -33,13 +32,14 @@ import {
   skills,
   awards,
   grant,
-  additionalWork,
   paper,
 } from "@/data/content";
 import Repositories from "./Repositories";
 import Motion from "./Motion";
-import s from "./Portfolio.module.css";
-const icons = [Network, CodeXml, Cpu, Radio, Plane, Cloud];
+import { Model, Khos, Cor, Trace } from "./Journey";
+import { Commands, Gallery } from "./Gallery";
+import { ShieldCheck } from "lucide-react";
+const icons = [Network, CodeXml, Cpu, Radio, Plane, Cloud, ShieldCheck];
 const logo = (
   <svg width="54" height="39" viewBox="0 0 54 36" aria-hidden="true">
     <path d="M0 34 18 1l9 17-5 9-4-9-9 16Z" fill="currentColor" />
@@ -82,9 +82,8 @@ export default function Portfolio() {
   const [ar, setAr] = useState(false),
     [menu, open] = useState(false),
     [active, mark] = useState("top"),
-    [selected, select] = useState(0),
     [copied, copy] = useState(0);
-  const canvas = useRef<HTMLCanvasElement>(null);
+
   const [paused, pause] = useState(false);
   useEffect(() => {
     const query = matchMedia("(prefers-reduced-motion: reduce)");
@@ -93,51 +92,30 @@ export default function Portfolio() {
     query.addEventListener("change", sync);
     return () => query.removeEventListener("change", sync);
   }, []);
-  const dialog = useRef<HTMLDialogElement>(null),
-    toggle = useRef<HTMLButtonElement>(null),
+  const toggle = useRef<HTMLButtonElement>(null),
     anchor = useRef<[Element, number] | null>(null);
   const t = (en: string, arabic: string) => (ar ? arabic : en);
-  const l = ar ? 1 : 0,
-    p = projects[selected],
-    k = projects[0];
+  const l = +ar;
   useEffect(() => {
     try {
       setAr(localStorage.getItem("language") === "ar");
     } catch {}
-    const entries = nav.map(([id]) => document.getElementById(id)!);
-    function scan() {
-      let current = "top";
-      entries.forEach((e) => {
-        if (e.getBoundingClientRect().top <= 155) current = e.id;
-      });
-      mark(current);
-      document.documentElement.style.setProperty(
-        "--progress",
-        String(
-          scrollY /
-            Math.max(1, document.documentElement.scrollHeight - innerHeight),
-        ),
-      );
-    }
     function esc(e: KeyboardEvent) {
       if (
         e.key === "Escape" &&
-        !dialog.current?.open &&
         toggle.current?.getAttribute("aria-expanded") === "true"
       ) {
         open(false);
         toggle.current.focus();
       }
     }
-    scan();
-    addEventListener("scroll", scan, { passive: true });
+
     addEventListener("keydown", esc);
     return () => {
-      removeEventListener("scroll", scan);
       removeEventListener("keydown", esc);
     };
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     root.dir = ar ? "rtl" : "ltr";
     root.lang = ar ? "ar" : "en";
@@ -154,16 +132,20 @@ export default function Portfolio() {
       );
     if (anchor.current) {
       const [el, y] = anchor.current;
-      window.scrollBy({
-        top: el.getBoundingClientRect().top - y,
-        behavior: "instant",
-      });
+      requestAnimationFrame(() =>
+        window.scrollBy({
+          top: el.getBoundingClientRect().top - y,
+          behavior: "instant",
+        }),
+      );
       anchor.current = null;
     }
   }, [ar]);
   function change() {
     const el = Array.from(
-      document.querySelectorAll("main section,footer"),
+      document.querySelectorAll(
+        "main section:not(#khos),.chapter:not([data-visible=false]),footer",
+      ),
     ).find((e) => e.getBoundingClientRect().bottom > 100);
     if (el) anchor.current = [el, el.getBoundingClientRect().top];
     try {
@@ -172,23 +154,11 @@ export default function Portfolio() {
     setAr(!ar);
     open(false);
   }
-  function show(i: number) {
-    select(i);
-    dialog.current?.showModal();
-    dialog.current?.scrollTo(0, 0);
-  }
   const download = (
     <a className="btn" href={cv} download>
       <Download size={17} />
       {t("Download CV", "تحميل السيرة")}
     </a>
-  );
-  const tags = (project: typeof k) => (
-    <div className="tags">
-      {project.tags.map((v) => (
-        <span key={v}>{v}</span>
-      ))}
-    </div>
   );
   const label = (_n: string, text: string) => (
     <small className="label">{text}</small>
@@ -216,8 +186,10 @@ export default function Portfolio() {
                 {t(en, a)}
               </a>
             ))}
+            <i className="cursor" />
           </nav>
           <div className="controls">
+            <Commands ar={ar} change={change} hide={() => open(false)} />
             <button
               onClick={change}
               aria-label={t("AR · Switch to Arabic", "EN · Switch to English")}
@@ -244,28 +216,31 @@ export default function Portfolio() {
           </div>
         </div>
       </header>
-      <link rel="preload" href="/orbit.webp" as="image" fetchPriority="high" />
+      <link
+        rel="preload"
+        href="/models/aa.webp"
+        as="image"
+        fetchPriority="high"
+      />
       <main onClick={() => open(false)}>
-        <section className={s.hero} id="top">
-          <div className={s.stage}>
-            <div className={s.intro} key={l}>
-              <small className={s.status}>
+        <section className="hero" id="top">
+          <div className="stage">
+            <div className="intro">
+              <small className="status">
                 <i />
                 {t("Available for collaboration", "متاح للتعاون")}
               </small>
-              <h1>{t("Ali Al-Ajmi", "علي العجمي")}</h1>
-              <div className={s.role}>
+              <h1>
+                {t("Ali Al-Ajmi", "علي العجمي")}
+                <em>.</em>
+              </h1>
+              <div className="role">
                 {t("Engineer. Builder. Founder.", "مهندس. مبتكر. مؤسس.")}
               </div>
               <p>
                 {t(
                   "Founder & CEO of Khos. Co-founder of COR.",
                   "المؤسس والرئيس التنفيذي لخوص، والشريك المؤسس لشركة كور.",
-                )}
-                <br />
-                {t(
-                  "I build smart farming systems and interactive health technology for children in Oman.",
-                  "أطوّر في عُمان أنظمة للزراعة الذكية وتقنيات صحية تفاعلية للأطفال.",
                 )}
               </p>
               <div className="actions">
@@ -276,13 +251,11 @@ export default function Portfolio() {
                 {download}
               </div>
             </div>
-            <div className={s.art} aria-hidden="true">
-              <div className="orb">
-                <canvas ref={canvas} />
-              </div>
+            <div className="art" aria-hidden="true">
+              <Model name="aa" />
             </div>
           </div>
-          <div className={s.bottom}>
+          <div className="bottom">
             <small>
               <MapPin size={16} />
               {place}
@@ -315,27 +288,11 @@ export default function Portfolio() {
             </div>
           ))}
         </section>
-        <section id="projects" className="wrap">
-          <div className="feature reveal">
-            <div>
-              {label("01", t("Featured project", "المشروع الرئيسي"))}
-              <h2>
-                {k.name[l]}
-                <em>.</em>
-              </h2>
-              <h3>{k.desc[l]}</h3>
-              <p>{k.detail[l]}</p>
-              {tags(k)}
-              <button className="btn" onClick={() => show(0)}>
-                {t("Explore Khos", "استكشف خوص")}
-                <ArrowUpRight size={17} />
-              </button>
-            </div>
-            <button className="cover" onClick={() => show(0)}>
-              {photo("khos", k.name[l])}
-              <b>Khos</b>
-            </button>
-          </div>
+        <Trace />
+        <div id="projects">
+          <Khos ar={ar} />
+        </div>
+        <section className="wrap" id="research">
           <article className="grant reveal funding">
             <div>
               <small>{t("Upgrade · Khos", "أبجريد · خوص")}</small>
@@ -353,7 +310,7 @@ export default function Portfolio() {
               </p>
             </div>
           </article>
-          <article className="grant reveal" id="research">
+          <article className="grant reveal">
             <div>
               <small>
                 <FlaskConical />
@@ -378,91 +335,21 @@ export default function Portfolio() {
               </p>
             </div>
           </article>
-          {label("02", t("Portfolio", "الأعمال"))}
-          <h2>
-            {t("Selected projects", "مشاريع مختارة")}
-            <em>.</em>
-          </h2>
-          <article id="cor" className="cor reveal">
-            <div>
-              <small className="label">
-                {t(
-                  "Health technology · Ages 3–13",
-                  "التقنية الصحية · من ٣ إلى ١٣ سنة",
-                )}
-              </small>
-              <h3>
-                {t("COR", "كور")}
-                <em>.</em>
-              </h3>
-              <p>
-                {t(
-                  "I co-founded COR to build an interactive health kiosk for children. An AI agent and a 3D character guide each child through a series of measurements.",
-                  "شاركت في تأسيس شركة كور لتطوير كشك صحي للأطفال. يرشد وكيل ذكاء اصطناعي وشخصية تفاعلية ثلاثية الأبعاد الطفل خلال خطوات القياس.",
-                )}
-              </p>
-              <details>
-                <summary>
-                  {t("Sensors and hardware", "المستشعرات والأجهزة")}
-                </summary>
-                <p>
-                  {t(
-                    "Height (HC-SR04), weight (HX711), temperature (MLX90614), blood oxygen and pulse (MAX30102), and touch ECG. The kiosk uses ESP32, Arduino and Raspberry Pi 5.",
-                    "الطول (HC-SR04)، والوزن (HX711)، والحرارة (MLX90614)، وأكسجين الدم والنبض (MAX30102)، وتخطيط القلب باللمس. يعتمد الكشك على ESP32 وArduino وRaspberry Pi 5.",
-                  )}
-                </p>
-              </details>
-            </div>
-            <svg
-              viewBox="0 0 400 200"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-            >
-              {[50, 72, 94].map((r) => (
-                <circle key={r} cx="200" cy="100" r={r} opacity=".28" />
-              ))}
-              <path
-                strokeWidth="3"
-                strokeLinejoin="round"
-                d="M0 108H82Q97 108 108 91T131 108H159L174 134L194 35L214 172L232 108H259Q277 67 297 108H400"
-              />
-              <circle cx="297" cy="108" r="6" fill="white" />
-            </svg>
-          </article>
-          <div className="projects">
-            {projects.slice(1).map((v, i) => (
-              <button
-                key={v.key}
-                className="card reveal"
-                onClick={() => show(i + 1)}
-              >
-                {photo(v.key, v.name[l])}
-                <b>{v.tags[0]}</b>
-                <div>
-                  <h3>
-                    {v.name[l]} <ArrowUpRight />
-                  </h3>
-                  <p>{v.desc[l]}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-          <div className="moreWork">
-            {additionalWork.map((v) => (
-              <details key={v[0]}>
-                <summary>{v[l]}</summary>
-                <p>{v[l + 2]}</p>
-              </details>
-            ))}
-          </div>
         </section>
+        <Trace heart />
+        <Cor ar={ar} />
+        <Gallery ar={ar} />
         <div className="paper">
           <section className="wrap" id="about">
             <div className="feature reveal">
               <div className="monogram">
                 {photo("oman", "")}
-                {logo}
+                <img
+                  className="signature"
+                  src="/models/aa.webp"
+                  alt="AA"
+                  loading="lazy"
+                />
               </div>
               <div>
                 {label("03", t("About me", "عنّي"))}
@@ -472,8 +359,8 @@ export default function Portfolio() {
                 </h2>
                 <p>
                   {t(
-                    "I’m a final-year Networking and Database Systems student at Sohar University. I founded Khos, where I serve as CEO, and co-founded COR.",
-                    "أنا طالب في السنة الأخيرة بتخصص الشبكات وأنظمة قواعد البيانات في جامعة صحار. أسست خوص وأتولى رئاستها التنفيذية، وشاركت في تأسيس شركة كور.",
+                    "I build technology for the world outside the screen. I’m a final-year Networking and Database Systems student at Sohar University. I founded Khos, where I serve as CEO, and co-founded COR.",
+                    "أبني تقنيات تخدم الناس خارج حدود الشاشة. أنا طالب في السنة الأخيرة بتخصص الشبكات وأنظمة قواعد البيانات في جامعة صحار. أسست خوص وأتولى رئاستها التنفيذية، وشاركت في تأسيس شركة كور.",
                   )}
                 </p>
                 <p>
@@ -509,14 +396,52 @@ export default function Portfolio() {
               <em>.</em>
             </h2>
             <div className="grid">
-              {skills.map((v, i) => {
+              {[
+                ...skills,
+                [
+                  "Cybersecurity",
+                  "الأمن السيبراني",
+                  "Web application security",
+                  "أمان تطبيقات الويب",
+                ],
+              ].map((v, i) => {
                 const Icon = icons[i];
                 return (
-                  <article className="tile reveal" key={v[0]}>
-                    <Icon />
-                    <h3>{v[l]}</h3>
-                    <p>{v[2 + l] || v[2]}</p>
-                  </article>
+                  <details className="tile reveal" key={v[0]}>
+                    <summary>
+                      <Icon />
+                      <h3>{v[l]}</h3>
+                      <p>{v[2 + l] || v[2]}</p>
+                    </summary>
+                    {[
+                      ["biometric"],
+                      ["assistant", "potron"],
+                      ["khos", "cor"],
+                      ["soil", "cor"],
+                      ["logistics", "ratq"],
+                      ["khos"],
+                      ["security", "potron"],
+                    ][i].map((id) => (
+                      <a className="link" key={id} href={"#" + id}>
+                        {
+                          (
+                            {
+                              khos: ["Khos", "خوص"],
+                              cor: ["COR", "كور"],
+                              assistant: ["Study assistant", "المساعد الجامعي"],
+                              biometric: projects[2].name,
+                              logistics: projects[1].name,
+                              ratq: ["Ratq", "رتق"],
+                              soil: ["Smart soil", "التربة الذكية"],
+                              security: ["Web security", "أمان الويب"],
+                              potron: ["Potron", "بوترون"],
+                            } as Record<string, string[]>
+                          )[id][l]
+                        }{" "}
+                        ↗
+                      </a>
+                    ))}
+                  </details>
                 );
               })}
             </div>
@@ -558,11 +483,55 @@ export default function Portfolio() {
           </section>
         </div>
         <section className="wrap" id="recognition">
+          <div id="awards" />
           {label("05", t("Recognition", "التكريم"))}
           <h2>
-            {t("Awards", "الجوائز")}
+            {t("7 awards", "٧ جوائز")}
             <em>.</em>
           </h2>
+          <div className="medals">
+            {["#E5C68D", "#bfcfe0", "#ce875b"].map((color, i) => (
+              <div key={color}>
+                <svg viewBox="0 0 120 120" aria-hidden>
+                  <defs>
+                    <linearGradient id={"m" + i} x2=".9" y2=".6">
+                      <stop stopColor={color} />
+                      <stop offset=".32" stopColor="#fff" />
+                      <stop offset=".55" stopColor={color} />
+                      <stop offset=".8" stopColor="#412e22" />
+                      <stop offset="1" stopColor={color} />
+                    </linearGradient>
+                  </defs>
+                  <g fill={"url(#m" + i + ")"}>
+                    <circle cx="60" cy="60" r="56" />
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="51"
+                      fill="#171515"
+                      opacity=".55"
+                    />
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="46"
+                      stroke={color}
+                      strokeDasharray="1 3"
+                      strokeWidth="4"
+                      fill="none"
+                    />
+                    <path d="M25 79 49 34 60 55 54 67 49 57 37 79ZM45 79 69 34 94 79H81L69 57 57 79Z" />
+                  </g>
+                </svg>
+                <strong>
+                  {[5, 1, 1][i]}{" "}
+                  {ar
+                    ? ["ذهبية", "فضية", "برونزية"][i]
+                    : ["Gold", "Silver", "Bronze"][i]}
+                </strong>
+              </div>
+            ))}
+          </div>
           <div className="timeline">
             <div className="line" />
             {awards.map((a) => (
@@ -593,7 +562,7 @@ export default function Portfolio() {
             ))}
           </div>
         </section>
-        <section className="wrap">
+        <section className="wrap" id="media">
           <h2>
             {t("Media & workshops", "الإعلام والورش")}
             <em>.</em>
@@ -615,6 +584,11 @@ export default function Portfolio() {
               </p>
             </article>
             <article className="tile">
+              <div className="instruments">
+                <Cpu />
+                <GraduationCap />
+                <Plane />
+              </div>
               <small>{t("Hands-on workshops", "ورش تطبيقية")}</small>
               <h3>
                 {t(
@@ -637,7 +611,11 @@ export default function Portfolio() {
         <div className="wrap">
           {label("06", t("Contact", "التواصل"))}
           <h2>
-            {t("Let's build something", "لنبنِ شيئًا معًا")}
+            {t("Let’s create something meaningful", "لنبنِ معًا شيئًا له أثر")
+              .split(" ")
+              .map((word) => (
+                <span key={word}>{word} </span>
+              ))}
             <em>.</em>
           </h2>
           <div className="actions">
@@ -678,6 +656,7 @@ export default function Portfolio() {
               </a>
             ))}
           </div>
+          {logo}
           <div className="row end">
             <small>
               © {new Date().getFullYear()}{" "}
@@ -692,41 +671,7 @@ export default function Portfolio() {
           </div>
         </div>
       </footer>
-      <dialog
-        ref={dialog}
-        aria-labelledby="project-title"
-        onClick={(e) => {
-          if (e.target === dialog.current) dialog.current.close();
-        }}
-      >
-        <article>
-          <button
-            aria-label={t("Close", "إغلاق")}
-            onClick={() => dialog.current?.close()}
-          >
-            <X />
-          </button>
-          <div className="dialogArt" key={p.key}>
-            {photo(p.key, p.name[l])}
-          </div>
-          <div>
-            <h2 id="project-title">{p.name[l]}</h2>
-            <h3>{p.desc[l]}</h3>
-            <p>{p.detail[l]}</p>
-            {tags(p)}
-            <button
-              className="link"
-              onClick={() => {
-                select((selected + 1) % projects.length);
-                dialog.current?.scrollTo(0, 0);
-              }}
-            >
-              {t("Next project", "المشروع التالي")} <ArrowRight size={18} />
-            </button>
-          </div>
-        </article>
-      </dialog>
-      <Motion canvas={canvas} paused={paused} ar={ar} />
+      <Motion mark={mark} paused={paused} ar={ar} />
     </>
   );
 }
