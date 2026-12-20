@@ -3,6 +3,7 @@ import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
 import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
 import "./globals.css";
+import "./studio.css";
 import { social } from "@/data/content";
 const title = "Ali Al-Ajmi | Founder & CEO of Khos · Co-founder of COR";
 const description =

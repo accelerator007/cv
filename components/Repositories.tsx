@@ -11,6 +11,11 @@ type Repo = {
   updated_at: string;
   stargazers_count: number;
 };
+const display: Record<string, string[]> = {
+  cv: ["Personal Portfolio", "موقعي الشخصي"],
+  "web-B": ["Government Land Portal", "بوابة الأراضي الحكومية"],
+  coffee: ["Café Subscription Platform", "منصة اشتراكات المقاهي"],
+};
 const descriptions: Record<string, string[]> = {
   cv: [
     "My bilingual engineering portfolio, built with Next.js and interactive 3D models.",
@@ -101,13 +106,17 @@ export default function Repositories({ ar }: { ar: boolean }) {
             key={r.name}
             href={social.GitHub + "/" + encodeURIComponent(r.name)}
           >
-            <h3 dir="ltr">
-              {r.name} <ArrowUpRight size={18} />
+            <h3 dir="auto">
+              {display[r.name]?.[+ar] || r.name} <ArrowUpRight size={18} />
             </h3>
             <p>{descriptions[r.name]?.[+ar]}</p>
             <small dir="ltr">
-              {r.language && r.language + " ·"} <Star size={12} />{" "}
-              {r.stargazers_count} ·{" "}
+              {r.language && r.language + " ·"}{" "}
+              {r.stargazers_count > 0 && (
+                <>
+                  <Star size={12} /> {r.stargazers_count} ·
+                </>
+              )}{" "}
               {new Date(r.updated_at).toLocaleDateString(
                 ar ? "ar-OM" : "en-GB",
               )}

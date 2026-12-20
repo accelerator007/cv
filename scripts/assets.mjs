@@ -20,3 +20,29 @@ await sharp({
   .jpeg({ quality: 92 })
   .toFile("public/media/share.jpg");
 await import("./grove.mjs");
+const { writeFile } = await import("node:fs/promises");
+const {
+  siPython,
+  siJavascript,
+  siArduino,
+  siRaspberrypi,
+  siLinux,
+  siHtml5,
+  siCss,
+  siEspressif,
+} = await import("simple-icons");
+for (const icon of [
+  siPython,
+  siJavascript,
+  siArduino,
+  siRaspberrypi,
+  siLinux,
+  siHtml5,
+  siCss,
+  siEspressif,
+]) {
+  await writeFile(
+    "public/media/" + icon.slug + ".svg",
+    icon.svg.replace("<svg ", '<svg fill="#2363ab" '),
+  );
+}

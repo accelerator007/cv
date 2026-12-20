@@ -24,7 +24,7 @@ gl_Position=projectionMatrix*p;
 const fragmentShader = `
 varying vec3 N,P;
 uniform vec3 base;
-uniform float metal,glow,t,hero,blue,detail,focus;
+uniform float metal,glow,t,hero,blue,detail,focus,blueprint;
 float band(float x,float s){return exp(-x*x/(s*s));}
 void main(){
 vec3 n=normalize(N);if(n.z<0.)n=-n;
@@ -46,10 +46,18 @@ if(hero>.5){
  c+=detail*(vec3(.61,.86,1.)*(.32*band(v-.3,.021)+.24*band(v+.79,.012))+.013*sin(P.y*640.));
  c+=vec3(.51,.7,1.)*band(P.x+P.y*.4+4.-t*6.,.48);
  c+=detail*vec3(.22,.32,.51)*band(v-.58*sin(.62*t),.045);
+ c+=vec3(.56,.8,1.)*(.28*band(v+.16*sin(.8*t)-.33,.025)+.13*f);
  c=mix(c,vec3(.77,.86,1.),.18*focus);
 }
 c+=vec3(.14,.52,.36)*focus*(1.-hero)*(.87+.13*cos(t*4.));
 if(hero<.5) c+=vec3(.09,.14,.19)*band(y-.48,.09)*detail;
+if(blueprint>.001){
+ vec2 uv=P.xy*5.;
+ vec2 g=abs(fract(uv-.5)-.5)/max(fwidth(uv),vec2(.001));
+ float line=1.-smoothstep(.25,1.25,min(g.x,g.y));
+ vec3 ink=vec3(.012,.10,.23)+vec3(.17,.64,.88)*(.13*line+.21*n.y+.31*glow+.47*focus+f+.38*length(fwidth(n)));
+ c=mix(c,ink,blueprint);
+}
 gl_FragColor=vec4(c,1.-.12*blue*hero);
 }`;
 export async function loadModel(key: string) {
@@ -73,7 +81,8 @@ export async function loadModel(key: string) {
   );
   const meshes: Mesh[] = [];
   const old = new Set<Material>();
-  const clock = { value: 0 },
+  const blueprint = { value: 0 },
+    clock = { value: 0 },
     detail = { value: 1 };
   obj.traverse((node) => {
     if (!(node instanceof Mesh)) return;
@@ -93,6 +102,7 @@ export async function loadModel(key: string) {
         glow: { value: +/ice|mint|uv/.test(mat.name) },
         hero: { value: +(key === "aa") },
         blue: { value: +blue },
+        blueprint,
         t: clock,
         detail,
         focus: { value: 0 },
@@ -106,7 +116,16 @@ export async function loadModel(key: string) {
           holder.getObjectByName(name),
         )
       : [];
-  return { holder, meshes, clock, detail, sensors };
+  return {
+    blueprint,
+    explode: 0,
+    baseScale: holder.scale.x,
+    holder,
+    meshes,
+    clock,
+    detail,
+    sensors,
+  };
 }
 type Model = Awaited<ReturnType<typeof loadModel>>;
 export function pose(
@@ -120,6 +139,8 @@ export function pose(
   tier: number,
 ) {
   const { holder, meshes, clock, detail } = model;
+  const spread = model.explode;
+  holder.scale.setScalar(model.baseScale * (1 - 0.2 * spread));
   clock.value = t;
   detail.value = tier > 1 ? 1 : 0;
   holder.rotation.set(0.17, 0.32 + 0.13 * Math.sin(t * 0.65) + x * 0.3, 0);
@@ -127,16 +148,21 @@ export function pose(
   if (key === "aa")
     holder.rotation.set(
       -0.12 + 0.09 * Math.cos(t * 0.89) + y * 0.24,
-      -0.29 + 0.16 * Math.sin(t * 0.83) + x * 0.4 + s * 0.4,
+      -0.29 +
+        0.16 * Math.sin(t * 0.83) +
+        x * 0.5 +
+        s * 0.4 -
+        0.55 * Math.exp(-4 * t),
       0.036 * Math.sin(t * 0.72) + x * 0.065,
     );
   if (key === "drone") {
     holder.rotation.set(
       0.25 + 0.065 * Math.cos(t),
       -0.5 + 0.28 * Math.sin(t * 0.53) + x * 0.25,
-      0.07 * Math.sin(t * 1.4),
+      0.045 * Math.sin(t * 1.4) + 0.11 * Math.sin(s * 6.28),
     );
-    holder.position.x = 0.34 * Math.sin(s * 6.28);
+    holder.position.x = 0.42 * Math.sin((s - 0.5) * 3.14);
+    holder.position.y += 0.28 * Math.sin(s * 3.14);
   }
   if (key === "cor")
     holder.rotation.set(
@@ -144,6 +170,8 @@ export function pose(
       -0.42 + 0.8 * s + x * 0.22 + 0.06 * Math.sin(t),
       0,
     );
+  holder.rotation.y +=
+    (key === "cor" ? -0.85 - holder.rotation.y : -0.28) * spread;
   for (const m of meshes) {
     const q = m.userData.origin;
     if (key === "trap" && m.name.startsWith("part"))
@@ -161,20 +189,47 @@ export function pose(
           2;
     if (m.name.startsWith("rotor"))
       m.rotation.y = t * 18 * (q.x * q.z < 0 ? -1 : 1);
+    if (key === "drone") {
+      m.position.y =
+        q.y +
+        spread *
+          (m.name.startsWith("rotor")
+            ? 1.25
+            : /^(motor|axle|band)/.test(m.name)
+              ? 0.64
+              : /^(leg|foot)/.test(m.name)
+                ? -0.58
+                : m.name.startsWith("magnet")
+                  ? -0.45
+                  : 0);
+    }
     if (m.name.startsWith("load"))
-      m.position.y = q.y - 0.37 * Math.max(0, 1 - s * 4);
+      m.position.y = q.y - 1.4 * spread - 0.23 * Math.max(0, 1 - s * 4);
     if (m.name.startsWith("part")) {
       const id = +m.name[4];
-      m.position.y = q.y + (2.5 - id) * (0.18 + 0.28 * s);
+      m.position.y = q.y + (2.5 - id) * (0.07 + 0.13 * s + 0.5 * spread);
       (m.material as ShaderMaterial).uniforms.focus.value = +(id === index);
     }
     if (key === "cor") {
+      m.position.copy(q);
+      if (/^(height|arch)/.test(m.name)) m.position.y += 0.55 * spread;
+      if (/^(plinth|foot|scale)/.test(m.name)) m.position.y -= 0.54 * spread;
+      if (/^(column|edge|mast)/.test(m.name)) m.position.z -= 1.15 * spread;
+      if (
+        /^(bezel|display|thermal|blink|ear|face|mask|smile|voice)/.test(m.name)
+      )
+        m.position.z += spread;
+      if (/^(tray|ecg|pad|pulse)/.test(m.name)) {
+        m.position.z += 1.5 * spread;
+        m.position.y -= 0.48 * spread;
+      }
       if (/^(blink|ear|face|mask|smile)/.test(m.name)) {
         m.position.x = q.x + 0.052 * Math.sin(t * 0.93) + 0.045 * (index - 2);
         m.position.y = q.y + 0.035 * Math.sin(t * 1.7);
       }
       if (m.name.startsWith("smile"))
-        m.position.y += 0.07 * Math.abs(q.x) * Math.sin(t * 2.3);
+        m.position.y +=
+          (0.12 + index * 0.025) * Math.abs(q.x) * Math.sin(t * 2.3);
       if (m.name.startsWith("blink"))
         m.scale.y = 1 - 0.88 * Math.pow(Math.max(0, Math.cos(t * 2)), 90);
       if (m.name.startsWith("voice"))
@@ -358,6 +413,9 @@ export function start() {
     const mix = 1 - Math.exp(-dt * 0.009);
     x += (dx - x) * mix;
     y += (dy - y) * mix;
+    const mode = Number(active.dataset.mode || 0);
+    model.blueprint.value += (Number(mode === 1) - model.blueprint.value) * mix;
+    model.explode += (Number(mode === 2) - model.explode) * mix;
     pose(
       model,
       key,

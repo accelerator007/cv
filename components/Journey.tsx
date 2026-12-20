@@ -1,3 +1,4 @@
+import { ViewControls, Reading } from "./Studio";
 import { useState, useRef, useEffect } from "react";
 import {
   ArrowUpRight,
@@ -37,17 +38,19 @@ export function Share({ id, ar }: Props & { id: string }) {
 export function Model({
   name,
   part = 0,
+  mode = 0,
   children,
 }: {
   name: string;
   part?: number;
+  mode?: number;
   children?: React.ReactNode;
 }) {
   return (
-    <div data-model={name} data-part={part}>
+    <div data-model={name} data-mode={mode} data-part={part}>
       <img
         alt=""
-        src={"/models/" + name + ".webp"}
+        src={"/models/" + name + (mode === 2 ? "-parts" : "") + ".webp"}
         width="1100"
         height="1100"
         loading={name === "aa" ? "eager" : "lazy"}
@@ -205,6 +208,8 @@ function Options({
   );
 }
 export function Khos({ ar }: Props) {
+  const [flight, fly] = useState(0),
+    [trap, split] = useState(0);
   const [part, set] = useState(0),
     l = +ar,
     t = (en: string, a: string) => (ar ? a : en);
@@ -243,6 +248,17 @@ export function Khos({ ar }: Props) {
   }, [ar]);
   function choose(i: number) {
     const el = track.current!;
+    if (el.classList.contains("pinned")) {
+      const parent = el.parentElement!;
+      window.scrollTo({
+        top:
+          parent.getBoundingClientRect().top +
+          scrollY +
+          ((parent.offsetHeight - innerHeight) * (i + 0.5)) / 5,
+        behavior: "smooth",
+      });
+      return;
+    }
     el.scrollTo({
       left: (ar ? -1 : 1) * el.clientWidth * i,
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -275,7 +291,10 @@ export function Khos({ ar }: Props) {
     [
       t("Autonomous flight", "الطيران الذاتي"),
       t("Between the palms.", "بين النخيل."),
-      projects[1].detail[l],
+      t(
+        "My drone carries and replaces traps using an electromagnetic gripper.",
+        "تنقل طائرتي المصائد وتستبدلها بقابض كهرومغناطيسي.",
+      ),
     ],
     [
       t("Monitoring", "المتابعة"),
@@ -336,6 +355,8 @@ export function Khos({ ar }: Props) {
                 {i === 0 && <Share id="khos" ar={ar} />}
                 {i === 2 && <Options list={layers} n={part} l={l} set={set} />}
                 {i === 3 && <small dir="ltr">JIYI K++ V2 · Hobbywing</small>}
+                {i === 2 && <ViewControls ar={ar} mode={trap} set={split} />}
+                {i === 3 && <ViewControls ar={ar} mode={flight} set={fly} />}
                 {i === 4 && (
                   <a
                     className="btn"
@@ -356,7 +377,7 @@ export function Khos({ ar }: Props) {
                         pathLength="1"
                       />
                     </svg>
-                    <Model name="drone" />
+                    <Model mode={flight} name="drone" />
                   </>
                 ) : i === 1 ? (
                   <div className="target">
@@ -364,7 +385,7 @@ export function Khos({ ar }: Props) {
                     {t("Trap location", "موقع المصيدة")}
                   </div>
                 ) : i === 2 ? (
-                  <Model name="trap" part={part} />
+                  <Model mode={trap} name="trap" part={part} />
                 ) : (
                   <div className="monitor">
                     <b dir="ltr">●　khos.om</b>
@@ -409,7 +430,18 @@ export function Khos({ ar }: Props) {
         ))}
         <div className="sceneNav">
           <span dir="ltr">01 / 05</span>
-          <div />
+          <div className="stops">
+            {chapters.map(([title], i) => (
+              <button
+                key={i}
+                title={title}
+                aria-label={title}
+                onClick={() => choose(i)}
+              >
+                0{i + 1}
+              </button>
+            ))}
+          </div>
           <a href="#research">{t("Skip to research ↓", "تخطَّ إلى البحث ↓")}</a>
         </div>
       </div>
@@ -424,6 +456,7 @@ const pins = [
   [16, 62, 36, 59],
 ];
 export function Cor({ ar }: Props) {
+  const [mode, view] = useState(0);
   const [n, set] = useState(0),
     l = +ar,
     t = (en: string, a: string) => (ar ? a : en);
@@ -434,22 +467,26 @@ export function Cor({ ar }: Props) {
           <div className="story">
             <small>{t("Co-founder of COR", "الشريك المؤسس لشركة كور")}</small>
             <h2>{t("COR.", "كور.")}</h2>
-            <h3>
-              {t("Healthcare designed for children.", "تقنية صحية للأطفال.")}
-            </h3>
+            <h3>{t("A kiosk for children.", "كشك صحي للأطفال.")}</h3>
             <p>
               {t(
-                "An AI agent and an interactive 3D character guide children aged 3–13 through each measurement at the kiosk.",
-                "يرشد وكيل ذكاء اصطناعي وشخصية تفاعلية ثلاثية الأبعاد الأطفال من ٣ إلى ١٣ سنة خلال خطوات القياس في الكشك.",
+                "The kiosk’s AI agent and 3D guide lead children aged 3–13 through each measurement.",
+                "يرشد وكيل الكشك الذكي وشخصية ثلاثية الأبعاد الأطفال من ٣ إلى ١٣ سنة خلال القياس.",
               )}
             </p>
             <Options list={sensors} n={n} set={set} l={l} />
-            <small dir="ltr">ESP32 · Arduino · Raspberry Pi 5</small>{" "}
-            <Share id="cor" ar={ar} />
+            <div className="hardware">
+              <small dir="ltr">ESP32 · Arduino · Raspberry Pi 5</small>{" "}
+              <Share id="cor" ar={ar} />
+            </div>
+            <div className="corTools">
+              <ViewControls ar={ar} mode={mode} set={view} />
+              <Reading n={n} key={n} />
+            </div>
           </div>
           <div className="visual">
             <Activity className="heartbeat" aria-hidden />
-            <Model name="cor" part={n}>
+            <Model mode={mode} name="cor" part={n}>
               <svg className="leaders" aria-hidden viewBox="0 0 100 100">
                 {pins.map(([x, y, u, v], i) => (
                   <line

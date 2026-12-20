@@ -114,8 +114,8 @@ export const skills = [
   [
     "Cloud & infrastructure",
     "السحابة والبنية التحتية",
-    "AWS · Oracle Cloud · Linux · Web application penetration testing",
-    "AWS · Oracle Cloud · Linux · اختبار اختراق تطبيقات الويب",
+    "AWS · Oracle Cloud · Linux",
+    "AWS · Oracle Cloud · Linux",
   ],
 ];
 export const awards = [
