@@ -1565,42 +1565,6 @@ footer .wrap > svg {
     0 55%
   );
 }
-#expertise .grid:first-of-type {
-  grid-template-columns: 1fr 1fr;
-  align-items: start;
-  gap: 12px;
-}
-#expertise details.tile {
-  padding: 0 22px;
-  align-self: start;
-  border-radius: 18px;
-}
-#expertise summary {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 76px;
-  padding-inline-end: 26px;
-}
-#expertise summary h3 {
-  font-size: 20px;
-}
-#expertise summary svg {
-  margin: 0;
-}
-#expertise summary:after {
-  top: 50%;
-  transform: translateY(-50%);
-  color: #005bbc;
-}
-#expertise details p {
-  margin: 0 0 6px;
-}
-#expertise details .link {
-  display: inline-flex;
-  margin: 0 0 10px;
-  margin-inline-end: 14px;
-}
 .corStage .answer {
   min-height: 3.6em;
   font-size: 16px;
@@ -1775,19 +1739,6 @@ footer .wrap > svg {
     font-size: 15px;
     margin-top: 7px;
   }
-  #expertise .grid:first-of-type {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-  #expertise details.tile {
-    padding-inline: 14px;
-    border-radius: 14px;
-  }
-  #expertise summary {
-    min-height: 54px;
-    gap: 11px;
-  }
-  #expertise summary h3,
   #expertise .tile h3 {
     font-size: 16px;
   }

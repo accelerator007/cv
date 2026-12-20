@@ -1,3 +1,4 @@
+import { CaseStudy } from "./Cases";
 import { useState, useEffect, useRef } from "react";
 import {
   ArrowLeft,
@@ -352,7 +353,13 @@ export function Gallery({ ar }: { ar: boolean }) {
             }}
           >
             <Art i={i} />
-            <span>{item.tags[0]}</span>
+            <span>
+              {item.key === "ratq"
+                ? ar
+                  ? "نموذج أولي"
+                  : "Prototype"
+                : item.tags[0]}
+            </span>
             <strong>{item.name[l]}</strong>
             <Plus />
           </button>
@@ -395,7 +402,7 @@ export function Gallery({ ar }: { ar: boolean }) {
             <small>{ar ? "رسم توضيحي" : "Concept illustration"}</small>
             <h2 id="projectName">{v.name[l]}</h2>
             <h3>{v.desc[l]}</h3>
-            <p>{v.detail[l]}</p>
+            <CaseStudy key={v.key} id={v.key} ar={ar} solution={v.detail[l]} />
             <div className="options">
               {v.tags.map((x) => (
                 <span key={x}>{x}</span>
@@ -437,6 +444,8 @@ export function Commands({
   const links = [
     ["khos", "Explore Khos", "استكشف خوص"],
     ["cor", "Explore COR", "استكشف كور"],
+    ["journey", "My journey", "محطات من مسيرتي"],
+    ["/Ali-Al-Ajmi.vcf", "Save contact", "حفظ جهة الاتصال"],
     [cv, "Download CV", "تحميل السيرة الذاتية"],
     ["awards", "Awards", "الجوائز"],
     ["contact", "Contact Ali", "تواصل معي"],
@@ -504,8 +513,8 @@ export function Commands({
           {links.map(([id, en, a]) => (
             <a
               key={id}
-              download={id === cv}
-              href={id === cv ? cv : "#" + id}
+              download={id.startsWith("/")}
+              href={id.startsWith("/") ? id : "#" + id}
               onClick={(e) => {
                 dialog.current!.close();
                 hide();

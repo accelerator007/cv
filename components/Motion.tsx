@@ -62,6 +62,26 @@ export default function Motion({
       cursor = one(".cursor"),
       steps = all(".chapter"),
       stage = one(".scenes");
+    const context = one(".context"),
+      stops = all(".stops button");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const id = e.target.id;
+          if (e.isIntersecting) {
+            context.hidden = false;
+            context.setAttribute("href", "#" + id);
+            context.textContent =
+              id === "cor" ? (ar ? "كور" : "COR") : ar ? "خوص" : "Khos";
+          } else if (context.getAttribute("href") === "#" + id)
+            context.hidden = true;
+        }
+        current = -1;
+        scroll();
+      },
+      { rootMargin: "0px 0px -25% 0px" },
+    );
+    all("#khos,#cor").forEach((el) => observer.observe(el));
     const desktop = matchMedia(cinema),
       links = all("nav a"),
       light = all("#cor,.paper");
@@ -146,7 +166,12 @@ export default function Motion({
         function chapter(p: number) {
           const position = p * panels.length;
           const n = Math.min(panels.length - 1, Math.floor(position));
-          if (n !== last) number.textContent = "0" + (n + 1) + " / 05";
+          if (n !== last) {
+            number.textContent = "0" + (n + 1) + " / 05";
+            stops.forEach((b, i) =>
+              b.setAttribute("aria-pressed", String(i === n)),
+            );
+          }
           panels.forEach(({ step, art, story, visual }, i) => {
             const u = position - i;
             const phase =
@@ -161,19 +186,18 @@ export default function Motion({
               step.inert = n !== i;
               if (art) art.dataset.visible = String(i === n);
             }
-            if (!alpha && step.dataset.visible === "false") return;
-            step.dataset.visible = String(alpha > 0);
-            if (!alpha) return;
+            if (n !== last) step.dataset.visible = String(i === n);
+            if (i !== n) return;
             const direction = u < 0.5 ? 1 : -1;
             const travel = gsap.utils.clamp(0, 1, u);
-            story.style.opacity = String(alpha);
+            story.style.opacity = String(0.72 + 0.28 * alpha);
             story.style.transform =
-              "translateY(" + direction * (1 - alpha) * 118 + "%)";
-            visual.style.opacity = String(alpha);
-            visual.style.transform =
-              "scale(" +
-              (1 + (1 - alpha) * (i === 1 && u > 0.5 ? 1.65 : -0.16)) +
-              ")";
+              "translateY(" + direction * (1 - alpha) * 30 + "px)";
+            visual.style.opacity = String(
+              0.3 + 0.7 * Math.max(0, alpha * 2 - 1),
+            );
+            stage.style.setProperty("--relay", String(2 * (1 - alpha)));
+            visual.style.transform = "scale(" + (1 + (1 - alpha) * -0.32) + ")";
             step.style.setProperty("--travel", String(travel));
             if (art) art.dataset.scroll = String(travel);
           });
@@ -375,6 +399,7 @@ export default function Motion({
     addEventListener("pointermove", pointer, { passive: true });
     read();
     return () => {
+      observer.disconnect();
       head.removeEventListener("transitionend", align);
       ctx.revert();
       focus.disconnect();

@@ -12,12 +12,8 @@ import {
   Copy,
   Check,
   ArrowUp,
-  Network,
-  CodeXml,
   Cpu,
-  Radio,
   Plane,
-  Cloud,
   Trophy,
   GraduationCap,
   FlaskConical,
@@ -28,9 +24,7 @@ import {
   cv,
   social,
   nav,
-  projects,
   roles,
-  skills,
   awards,
   grant,
   paper,
@@ -39,8 +33,7 @@ import Repositories from "./Repositories";
 import Motion from "./Motion";
 import { Model, Khos, Cor, Trace } from "./Journey";
 import { Commands, Gallery } from "./Gallery";
-import { ShieldCheck } from "lucide-react";
-const icons = [Network, CodeXml, Cpu, Radio, Plane, Cloud, ShieldCheck];
+import { Toolkit, Pathway, Focus, Card } from "./Studio";
 const logo = (
   <svg width="54" height="39" viewBox="0 0 54 36" aria-hidden="true">
     <path d="M0 34 18 1l9 17-5 9-4-9-9 16Z" fill="currentColor" />
@@ -176,6 +169,7 @@ export default function Portfolio() {
           >
             {logo}
           </a>
+          <a className="context" hidden />{" "}
           <nav id="navigation" className={menu ? "open" : ""}>
             {nav.map(([id, en, a]) => (
               <a
@@ -375,6 +369,7 @@ export default function Portfolio() {
                     "هذان السؤالان يوجّهان عملي في خوص وكور. وأنا حاليًا في السنة الأخيرة بتخصص الشبكات وأنظمة قواعد البيانات في جامعة صحار.",
                   )}
                 </p>
+                <Focus ar={ar} />
                 <div className="actions">
                   {download}
                   <a href={social.LinkedIn} className="link">
@@ -383,6 +378,7 @@ export default function Portfolio() {
                 </div>
               </div>
             </div>
+            <Pathway ar={ar} />
             <h3 className="sub">
               {t("Experience & leadership", "الخبرة والقيادة")}
             </h3>
@@ -401,56 +397,7 @@ export default function Portfolio() {
               {t("Technical expertise", "المهارات التقنية")}
               <em>.</em>
             </h2>
-            <div className="grid">
-              {[
-                ...skills,
-                [
-                  "Cybersecurity",
-                  "الأمن السيبراني",
-                  "Web application security",
-                  "أمان تطبيقات الويب",
-                ],
-              ].map((v, i) => {
-                const Icon = icons[i];
-                return (
-                  <details className="tile reveal" key={v[0]}>
-                    <summary>
-                      <Icon />
-                      <h3>{v[l]}</h3>
-                    </summary>
-                    <p>{v[2 + l] || v[2]}</p>
-                    {[
-                      ["biometric"],
-                      ["assistant", "potron"],
-                      ["khos", "cor"],
-                      ["soil", "cor"],
-                      ["logistics", "ratq"],
-                      ["khos"],
-                      ["security", "potron"],
-                    ][i].map((id) => (
-                      <a className="link" key={id} href={"#" + id}>
-                        {
-                          (
-                            {
-                              khos: ["Khos", "خوص"],
-                              cor: ["COR", "كور"],
-                              assistant: ["Study assistant", "المساعد الجامعي"],
-                              biometric: projects[2].name,
-                              logistics: projects[1].name,
-                              ratq: ["Ratq", "رتق"],
-                              soil: ["Smart soil", "التربة الذكية"],
-                              security: ["Web security", "أمان الويب"],
-                              potron: ["Potron", "بوترون"],
-                            } as Record<string, string[]>
-                          )[id][l]
-                        }{" "}
-                        ↗
-                      </a>
-                    ))}
-                  </details>
-                );
-              })}
-            </div>
+            <Toolkit ar={ar} />
             <h3 className="sub">
               {t("Education & training", "التعليم والتدريب")}
             </h3>
@@ -672,6 +619,7 @@ export default function Portfolio() {
               </a>
             ))}
           </div>
+          <Card ar={ar} />
           {logo}
           <div className="row end">
             <small>
