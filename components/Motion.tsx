@@ -89,7 +89,17 @@ export default function Motion({
       );
       head.style.setProperty("--progress", String(Math.min(1, scrollY / max)));
     }
+    // A refresh during native anchor scrolling can cancel the browser's animation.
+    let pendingRefresh = 0;
+    function scheduleRefresh() {
+      clearTimeout(pendingRefresh);
+      pendingRefresh = window.setTimeout(() => {
+        pendingRefresh = 0;
+        ScrollTrigger.refresh();
+      }, 140);
+    }
     function scroll() {
+      if (pendingRefresh) scheduleRefresh();
       if (!raf) raf = requestAnimationFrame(update);
     }
     function read() {
@@ -112,7 +122,7 @@ export default function Motion({
       cancelAnimationFrame(measure);
       measure = requestAnimationFrame(() => {
         read();
-        ScrollTrigger.refresh();
+        scheduleRefresh();
       });
     });
     obs.observe(document.body);
@@ -124,23 +134,51 @@ export default function Motion({
       const mm = gsap.matchMedia();
       mm.add(cinema, () => {
         stage.classList.add("pinned");
+        const panels = steps.map((step) => ({
+          step,
+          art: step.querySelector<HTMLElement>("[data-model]"),
+          story: step.querySelector<HTMLElement>(".story")!,
+          visual: step.querySelector<HTMLElement>(".visual")!,
+        }));
+        const number = one(".sceneNav span");
         let last = -1;
+        // Each boundary spans a fraction of the scroll distance, in either direction.
         function chapter(p: number) {
-          const n = Math.min(4, Math.floor(p * 5));
-          if (n !== last) {
-            last = n;
-            steps.forEach((step, i) => {
+          const position = p * panels.length;
+          const n = Math.min(panels.length - 1, Math.floor(position));
+          if (n !== last) number.textContent = "0" + (n + 1) + " / 05";
+          panels.forEach(({ step, art, story, visual }, i) => {
+            const u = position - i;
+            const phase =
+              i === 0
+                ? 1 - u
+                : i === panels.length - 1
+                  ? u
+                  : Math.min(u, 1 - u);
+            const a = gsap.utils.clamp(0, 1, 0.5 + phase * 2.25);
+            const alpha = a * a * (3 - 2 * a);
+            if (n !== last) {
               step.inert = n !== i;
-              step.dataset.visible = String(n === i);
-              const art = step.querySelector<HTMLElement>("[data-model]");
-              if (art) art.dataset.visible = String(n === i);
-            });
-            one(".sceneNav span").textContent = "0" + (n + 1) + " / 05";
-          }
+              if (art) art.dataset.visible = String(i === n);
+            }
+            if (!alpha && step.dataset.visible === "false") return;
+            step.dataset.visible = String(alpha > 0);
+            if (!alpha) return;
+            const direction = u < 0.5 ? 1 : -1;
+            const travel = gsap.utils.clamp(0, 1, u);
+            story.style.opacity = String(alpha);
+            story.style.transform =
+              "translateY(" + direction * (1 - alpha) * 118 + "%)";
+            visual.style.opacity = String(alpha);
+            visual.style.transform =
+              "scale(" +
+              (1 + (1 - alpha) * (i === 1 && u > 0.5 ? 1.65 : -0.16)) +
+              ")";
+            step.style.setProperty("--travel", String(travel));
+            if (art) art.dataset.scroll = String(travel);
+          });
+          last = n;
           stage.style.setProperty("--scene", String(p));
-          const model = steps[n].querySelector<HTMLElement>("[data-model]");
-          if (model) model.dataset.scroll = String(p * 5 - n);
-          steps[n].style.setProperty("--travel", String(p * 5 - n));
         }
         chapter(0);
         ScrollTrigger.create({
@@ -155,6 +193,13 @@ export default function Motion({
           steps.forEach((step) => {
             step.inert = false;
             delete step.dataset.visible;
+            step.style.removeProperty("--travel");
+            step
+              .querySelectorAll<HTMLElement>(".story,.visual")
+              .forEach((el) => {
+                el.style.removeProperty("opacity");
+                el.style.removeProperty("transform");
+              });
           });
           all(".chapter [data-model]").forEach(
             (el) => delete el.dataset.visible,
@@ -334,6 +379,7 @@ export default function Motion({
       ctx.revert();
       focus.disconnect();
       obs.disconnect();
+      clearTimeout(pendingRefresh);
       cancelAnimationFrame(raf);
       cancelAnimationFrame(measure);
       removeEventListener("scroll", scroll);

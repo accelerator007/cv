@@ -7,7 +7,6 @@ import {
   Search,
   ShieldCheck,
   Sprout,
-  AudioLines,
   Scissors,
   Waypoints,
 } from "lucide-react";
@@ -78,39 +77,167 @@ const items = [
     tags: ["Web", "Security"],
   },
 ];
-const symbols = [
-  Waypoints,
-  Sprout,
-  null,
-  AudioLines,
-  null,
-  null,
-  Scissors,
-  ShieldCheck,
-];
+function Illustration({ i }: { i: number }) {
+  const grid = (count: number) => Array.from({ length: count }, (_, n) => n);
+  return (
+    <svg
+      viewBox="0 0 400 260"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+      aria-hidden
+    >
+      {i === 0 ? (
+        <g>
+          {grid(19).map((j) => (
+            <path
+              key={j}
+              opacity=".22"
+              d={"M-10 " + (100 + j * 8) + " q88 -73 177 -18 t245 -40"}
+            />
+          ))}
+          <path
+            d="M-10 211L110 146H181L222 105H284L410 42"
+            strokeWidth="24"
+            stroke="#244761"
+          />
+          <path d="M-10 207L110 142H181L222 101H284L410 38" strokeWidth="2.5" />
+          <path
+            d="M-10 217L110 152H181L222 111H284L410 48"
+            strokeWidth="2"
+            strokeDasharray="6 8"
+          />
+          {[19, 41, 69].map((r) => (
+            <circle key={r} cx="201" cy="125" r={r} opacity={18 / r} />
+          ))}
+          <circle cx="201" cy="125" r="7" fill="white" />
+          <Waypoints x={84} y={53} width={40} height={40} strokeWidth={1.2} />
+          <path d="M105 100V129M301 83V37H258" strokeDasharray="3 5" />
+        </g>
+      ) : i === 1 ? (
+        <g>
+          {grid(14).map((j) => (
+            <path
+              key={j}
+              opacity={1 - j * 0.061}
+              d={
+                "M-5 " +
+                (151 + j * 8) +
+                " C68 " +
+                (115 + j * 8) +
+                " 92 " +
+                (196 + j * 8) +
+                " 207 " +
+                (145 + j * 8) +
+                " S342 " +
+                (97 + j * 8) +
+                " 410 " +
+                (142 + j * 8)
+              }
+            />
+          ))}
+          <Sprout x={152} y={52} width={96} height={96} strokeWidth={0.85} />
+          <path
+            d="M200 141L190 180L173 199M193 163L216 191L226 190M282 73V186"
+            strokeWidth="2"
+          />
+          <rect x="268" y="51" width="28" height="49" rx="8" fill="#144a39" />
+          {[0, 1, 2].map((j) => (
+            <path
+              key={j}
+              d={
+                "M" +
+                (272 - 8 * j) +
+                " " +
+                (40 - 7 * j) +
+                "q" +
+                (10 + 8 * j) +
+                " -10 " +
+                (20 + 16 * j) +
+                " 0"
+              }
+            />
+          ))}
+        </g>
+      ) : i === 3 ? (
+        <g>
+          <rect
+            x="74"
+            y="35"
+            width="252"
+            height="190"
+            rx="22"
+            strokeWidth="2"
+          />
+          <rect x="82" y="43" width="236" height="174" rx="16" opacity=".4" />
+          {grid(39).map((j) => {
+            const v =
+              6 +
+              Math.pow(Math.sin(j * 0.24), 2) *
+                (14 + 27 * Math.abs(Math.cos(j * 0.57)));
+            return (
+              <path
+                key={j}
+                strokeWidth={3}
+                d={"M" + (105 + j * 5) + " " + (107 - v) + "v" + 2 * v}
+              />
+            );
+          })}
+          <path
+            d="M112 169H256M112 182H211M112 195H244"
+            opacity=".65"
+            strokeWidth="3"
+          />
+          <circle cx="284" cy="183" r="13" />
+          <path d="M278 183L283 188L291 177" />
+        </g>
+      ) : i === 6 ? (
+        <g>
+          {grid(10).map((j) => (
+            <path
+              key={j}
+              opacity=".25"
+              d={"M" + 28 * j + " 0l-146 260M" + (425 + 28 * j) + " 0l-146 260"}
+            />
+          ))}
+          <circle cx="200" cy="130" r="100" strokeWidth="2" />
+          <circle cx="200" cy="130" r="91" strokeDasharray="1 5" />
+          <Scissors x={148} y={78} width={104} height={104} strokeWidth={0.8} />
+          <path d="M172 63H228M172 197H228" />
+        </g>
+      ) : (
+        <g>
+          {grid(9).map((j) => (
+            <g
+              key={j}
+              transform={"translate(0 " + (j * 24 + 32) + ")"}
+              opacity={0.25 + j * 0.07}
+            >
+              <path d="M0 0H79L99 -12H127 M400 0H321L301 12H273" />
+              <circle cx="127" cy="-12" r="3" />
+              <circle cx="273" cy="12" r="3" />
+            </g>
+          ))}
+          <ShieldCheck
+            x={123}
+            y={53}
+            width={154}
+            height={154}
+            strokeWidth={0.65}
+          />
+          <circle cx="200" cy="130" r="102" strokeDasharray="1 8" />
+        </g>
+      )}
+    </svg>
+  );
+}
 function Art({ i }: { i: number }) {
-  const Icon = symbols[i],
-    k = items[i].key;
+  const k = items[i].key;
   return (
     <div className={"artwork art" + i} aria-hidden>
-      {Icon ? (
-        <>
-          <svg viewBox="0 0 400 260" fill="none">
-            {Array.from({ length: 32 }, (_, j) => (
-              <ellipse
-                key={j}
-                cx="200"
-                cy="130"
-                rx={79 + j * 5}
-                ry={73 + j * 1.9}
-                stroke="currentColor"
-                opacity={0.8 - j * 0.022}
-                transform={"rotate(" + j * (i + 2) + " 200 130)"}
-              />
-            ))}
-          </svg>
-          <Icon strokeWidth={1.15} />
-        </>
+      {[0, 1, 3, 6, 7].includes(i) ? (
+        <Illustration i={i} />
       ) : (
         <img
           alt=""
@@ -318,7 +445,7 @@ export function Commands({
     ["gallery", "Selected work", "مشاريع مختارة"],
     ...nav.slice(0, -1),
     ...items.map((v) => [v.key, ...v.name]),
-    ["media", "Media", "الإعلام"],
+    ["media", "Media · Oman TV interview", "الإعلام · مقابلة قهوة الصباح"],
     ["github", "GitHub", "جيت هب"],
   ].filter((v) => v.join(" ").toLowerCase().includes(q.toLowerCase().trim()));
   const title = ar ? "ابحث في الموقع" : "Search portfolio";

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   ArrowUpRight,
   Link2,
@@ -6,6 +6,10 @@ import {
   Radio,
   Bell,
   Activity,
+  Ruler,
+  Scale,
+  Thermometer,
+  HeartPulse,
 } from "lucide-react";
 import { projects } from "@/data/content";
 type Props = { ar: boolean };
@@ -146,6 +150,28 @@ const sensors = [
   ["Pulse & oxygen", "النبض والأكسجين", "MAX30102"],
   ["ECG", "تخطيط القلب", "Touch ECG"],
 ];
+const guidance = [
+  [
+    "The overhead sensor measures height without contact.",
+    "يقيس المستشعر العلوي الطول دون ملامسة الرأس.",
+  ],
+  [
+    "The base reads weight through a load cell.",
+    "تقرأ قاعدة الوقوف الوزن عبر خلية حمل.",
+  ],
+  [
+    "An infrared sensor measures temperature without contact.",
+    "يقيس مستشعر الأشعة تحت الحمراء الحرارة دون ملامسة.",
+  ],
+  [
+    "A fingertip sensor measures pulse and blood oxygen.",
+    "يقرأ مستشعر الإصبع النبض ونسبة الأكسجين.",
+  ],
+  [
+    "Two contact pads pick up the heart’s electrical signal.",
+    "تلتقط لوحتا اللمس الإشارة الكهربائية للقلب.",
+  ],
+];
 function Options({
   list,
   l,
@@ -167,7 +193,13 @@ function Options({
         ))}
       </div>
       <p className="answer" aria-live="polite">
-        {list[n][2 + l] || list[n][2]}
+        {list === sensors ? (
+          <>
+            <bdi>{list[n][2]}</bdi> · {guidance[n][l]}
+          </>
+        ) : (
+          list[n][2 + l]
+        )}
       </p>
     </>
   );
@@ -176,6 +208,48 @@ export function Khos({ ar }: Props) {
   const [part, set] = useState(0),
     l = +ar,
     t = (en: string, a: string) => (ar ? a : en);
+  const [current, show] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = track.current!;
+    const mobile = matchMedia("(max-width: 999px), (pointer: coarse)");
+    const watch = new IntersectionObserver(
+      (entries) => {
+        if (!mobile.matches) return;
+        for (const e of entries)
+          if (e.intersectionRatio > 0.52) {
+            const index = Number((e.target as HTMLElement).dataset.step);
+            selectedChapter.current = index;
+            show(index);
+          }
+      },
+      { root: el, threshold: [0.52] },
+    );
+    el.querySelectorAll(".chapter").forEach((c) => watch.observe(c));
+    return () => watch.disconnect();
+  }, []);
+  // Keep the selected chapter when the page direction changes.
+  const selectedChapter = useRef(0);
+  useEffect(() => {
+    const el = track.current!;
+    const i = selectedChapter.current;
+    const id = requestAnimationFrame(() =>
+      el.scrollTo({
+        left: (ar ? -1 : 1) * el.clientWidth * i,
+        behavior: "instant",
+      }),
+    );
+    return () => cancelAnimationFrame(id);
+  }, [ar]);
+  function choose(i: number) {
+    const el = track.current!;
+    el.scrollTo({
+      left: (ar ? -1 : 1) * el.clientWidth * i,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
   const chapters = [
     [
       t("Khos.", "خوص."),
@@ -214,9 +288,35 @@ export function Khos({ ar }: Props) {
   ];
   return (
     <section id="khos">
-      <div className="scenes">
+      <div
+        className="chapters"
+        aria-label={t("Khos chapters", "مشاهد خوص")}
+        role="group"
+      >
+        {[
+          t("Khos", "خوص"),
+          t("Risk", "الخطر"),
+          t("Trap", "المصيدة"),
+          t("Flight", "النقل"),
+          t("Alerts", "التنبيهات"),
+        ].map((title, i) => (
+          <button
+            key={i}
+            aria-pressed={i === current}
+            onClick={() => choose(i)}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+      <div
+        className="scenes"
+        ref={track}
+        aria-label={t("Explore Khos", "استكشف خوص")}
+        role="region"
+      >
         {chapters.map(([name, title, body], i) => (
-          <article className={"chapter step" + i} key={i}>
+          <article data-step={i} className={"chapter step" + i} key={i}>
             <div className="frame">
               <div className="story">
                 <small>
@@ -316,6 +416,13 @@ export function Khos({ ar }: Props) {
     </section>
   );
 }
+const pins = [
+  [18, 13, 50, 12],
+  [79, 85, 50, 87],
+  [82, 27, 50, 22],
+  [84, 55, 50, 59],
+  [16, 62, 36, 59],
+];
 export function Cor({ ar }: Props) {
   const [n, set] = useState(0),
     l = +ar,
@@ -343,22 +450,35 @@ export function Cor({ ar }: Props) {
           <div className="visual">
             <Activity className="heartbeat" aria-hidden />
             <Model name="cor" part={n}>
-              {[
-                [54, 12],
-                [60, 85],
-                [33, 36],
-                [66, 57],
-                [35, 56],
-              ].map(([x, y], i) => (
-                <button
-                  key={i}
-                  className="pin"
-                  style={{ left: x + "%", top: y + "%" }}
-                  aria-label={sensors[i][l]}
-                  aria-pressed={n === i}
-                  onClick={() => set(i)}
-                />
-              ))}
+              <svg className="leaders" aria-hidden viewBox="0 0 100 100">
+                {pins.map(([x, y, u, v], i) => (
+                  <line
+                    key={i}
+                    x1={x}
+                    y1={y}
+                    x2={u}
+                    y2={v}
+                    opacity={n === i ? 1 : 0.45}
+                  />
+                ))}
+              </svg>
+              {pins.map(([x, y], i) => {
+                const Icon = [Ruler, Scale, Thermometer, HeartPulse, Activity][
+                  i
+                ];
+                return (
+                  <button
+                    key={i}
+                    className="pin"
+                    style={{ left: x + "%", top: y + "%" }}
+                    aria-label={sensors[i][l]}
+                    aria-pressed={n === i}
+                    onClick={() => set(i)}
+                  >
+                    <Icon size={18} />
+                  </button>
+                );
+              })}
             </Model>
             <small>
               {t(
